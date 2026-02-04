@@ -2,9 +2,15 @@ package kr.co.hospital.patients.patient.service;
 
 import kr.co.hospital.patients.common.storage.FileStorageService;
 import kr.co.hospital.patients.patient.dto.CreateReqDTO;
+import kr.co.hospital.patients.patient.dto.PatientIdentifyReqDTO;
+import kr.co.hospital.patients.patient.dto.PatientIdentifyResDTO;
 import kr.co.hospital.patients.patient.dto.PatientResDTO;
 import kr.co.hospital.patients.patient.dto.StatusChangeReqDTO;
 import kr.co.hospital.patients.patient.dto.UpdateReqDTO;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import kr.co.hospital.patients.infohistory.entity.PatientInfoHistoryEntity;
+import kr.co.hospital.patients.infohistory.repository.PatientInfoHistoryRepository;
 import kr.co.hospital.patients.patient.entity.PatientEntity;
 import kr.co.hospital.patients.patient.exception.PatientNotFoundException;
 import kr.co.hospital.patients.patient.mapper.PatientMapper;
@@ -23,8 +29,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -34,10 +44,13 @@ public class PatientServiceImpl implements PatientService {
 
     private final PatientRepository patientRepository;
     private final PatientStatusHistoryRepository patientStatusHistoryRepository;
+    private final PatientInfoHistoryRepository patientInfoHistoryRepository;
+    private final ObjectMapper objectMapper;
     private final PatientMapper patientMapper;
     private final PatientReqMapStruct patientReqMapStruct;
     private final PatientResMapStruct patientResMapStruct;
     private final FileStorageService fileStorageService;
+    private static final Pattern NON_DIGIT = Pattern.compile("[^0-9]");
 
     @Override
     public List<PatientResDTO> findList() {
@@ -84,6 +97,7 @@ public class PatientServiceImpl implements PatientService {
         }
 
         PatientEntity saved = patientRepository.save(entity);
+        logInfoHistory("CREATE", null, saved, "system");
         logStatusHistory(saved.getPatientId(), "NEW", "ACTIVE", "Created", null);
 
         return patientResMapStruct.toDTO(saved);
@@ -97,6 +111,8 @@ public class PatientServiceImpl implements PatientService {
 
         PatientEntity saved = patientRepository.findById(id)
                 .orElseThrow(() -> new PatientNotFoundException(id));
+
+        PatientEntity before = snapshot(saved);
 
         saved.setName(updatereqDTO.getName());
         saved.setEmail(updatereqDTO.getEmail());
@@ -113,6 +129,7 @@ public class PatientServiceImpl implements PatientService {
         saved.setContactPriority(updatereqDTO.getContactPriority());
         saved.setNote(updatereqDTO.getNote());
 
+        logInfoHistory("UPDATE", before, saved, "system");
         return patientResMapStruct.toDTO(saved);
     }
 
@@ -184,6 +201,137 @@ public class PatientServiceImpl implements PatientService {
         return patientResMapStruct.toDTOList(entities);
     }
 
+    @Override
+    public List<PatientIdentifyResDTO> identify(PatientIdentifyReqDTO reqDTO) {
+        if (reqDTO == null) {
+            throw new IllegalArgumentException("request is required");
+        }
+
+        String name = trimToNull(reqDTO.getName());
+        String birthDate = trimToNull(reqDTO.getBirthDate());
+        String phoneRaw = trimToNull(reqDTO.getPhone());
+        String phoneDigits = normalizePhone(phoneRaw);
+
+        if (name == null && birthDate == null && phoneDigits == null) {
+            throw new IllegalArgumentException("At least one identify field is required");
+        }
+
+        Map<Long, String> matchLevelById = new LinkedHashMap<>();
+        Map<Long, PatientResDTO> patientById = new LinkedHashMap<>();
+
+        if (name != null && birthDate != null && phoneDigits != null) {
+            addIdentifyResults(
+                    matchLevelById,
+                    patientById,
+                    patientMapper.identifyStrong(name, birthDate, phoneDigits),
+                    "STRONG"
+            );
+        }
+        if (name != null && birthDate != null) {
+            addIdentifyResults(
+                    matchLevelById,
+                    patientById,
+                    patientMapper.identifyNameBirth(name, birthDate),
+                    "MEDIUM"
+            );
+        }
+        if (name != null && phoneDigits != null) {
+            addIdentifyResults(
+                    matchLevelById,
+                    patientById,
+                    patientMapper.identifyNamePhone(name, phoneDigits),
+                    "MEDIUM"
+            );
+        }
+        if (birthDate != null && phoneDigits != null) {
+            addIdentifyResults(
+                    matchLevelById,
+                    patientById,
+                    patientMapper.identifyBirthPhone(birthDate, phoneDigits),
+                    "WEAK"
+            );
+        }
+        if (name != null && birthDate == null && phoneDigits == null) {
+            addIdentifyResults(
+                    matchLevelById,
+                    patientById,
+                    patientMapper.search("name", name),
+                    "WEAK"
+            );
+        }
+        if (phoneRaw != null && name == null && birthDate == null) {
+            addIdentifyResults(
+                    matchLevelById,
+                    patientById,
+                    patientMapper.search("phone", phoneRaw),
+                    "WEAK"
+            );
+        }
+        if (birthDate != null && name == null && phoneDigits == null) {
+            addIdentifyResults(
+                    matchLevelById,
+                    patientById,
+                    patientMapper.search("birthDate", birthDate),
+                    "WEAK"
+            );
+        }
+
+        List<PatientIdentifyResDTO> result = new ArrayList<>();
+        for (Map.Entry<Long, PatientResDTO> entry : patientById.entrySet()) {
+            String level = matchLevelById.get(entry.getKey());
+            result.add(new PatientIdentifyResDTO(level, entry.getValue()));
+        }
+        return result;
+    }
+
+    private PatientEntity snapshot(PatientEntity src) {
+        PatientEntity copy = new PatientEntity();
+        copy.setPatientId(src.getPatientId());
+        copy.setPatientNo(src.getPatientNo());
+        copy.setName(src.getName());
+        copy.setGender(src.getGender());
+        copy.setBirthDate(src.getBirthDate());
+        copy.setPhone(src.getPhone());
+        copy.setEmail(src.getEmail());
+        copy.setAddress(src.getAddress());
+        copy.setAddressDetail(src.getAddressDetail());
+        copy.setStatusCode(src.getStatusCode());
+        copy.setIsVip(src.getIsVip());
+        copy.setPhotoUrl(src.getPhotoUrl());
+        copy.setCreatedAt(src.getCreatedAt());
+        copy.setUpdatedAt(src.getUpdatedAt());
+        copy.setGuardianName(src.getGuardianName());
+        copy.setGuardianPhone(src.getGuardianPhone());
+        copy.setGuardianRelation(src.getGuardianRelation());
+        copy.setIsForeigner(src.getIsForeigner());
+        copy.setContactPriority(src.getContactPriority());
+        copy.setNote(src.getNote());
+        return copy;
+    }
+
+    private void logInfoHistory(String changeType, PatientEntity before, PatientEntity after, String changedBy) {
+        PatientEntity base = after != null ? after : before;
+        if (base == null) {
+            return;
+        }
+        PatientInfoHistoryEntity history = new PatientInfoHistoryEntity();
+        history.setPatientId(base.getPatientId());
+        history.setChangeType(changeType);
+        history.setBeforeData(toJson(before));
+        history.setAfterData(toJson(after));
+        history.setChangedBy(changedBy);
+        patientInfoHistoryRepository.save(history);
+    }
+
+    private String toJson(PatientEntity entity) {
+        if (entity == null) return null;
+        try {
+            return objectMapper.writeValueAsString(entity);
+        } catch (JsonProcessingException e) {
+            log.warn("Patient info history JSON serialize failed", e);
+            return null;
+        }
+    }
     private void logStatusHistory(
             Long patientId,
             String fromStatus,
@@ -213,5 +361,33 @@ public class PatientServiceImpl implements PatientService {
                 .orElseThrow(() -> new PatientNotFoundException(id));
         entity.setIsVip(Boolean.TRUE.equals(isVip));
         return patientResMapStruct.toDTO(entity);
+    }
+
+    private void addIdentifyResults(
+            Map<Long, String> matchLevelById,
+            Map<Long, PatientResDTO> patientById,
+            List<PatientEntity> entities,
+            String level
+    ) {
+        for (PatientEntity entity : entities) {
+            Long id = entity.getPatientId();
+            if (matchLevelById.containsKey(id)) {
+                continue;
+            }
+            matchLevelById.put(id, level);
+            patientById.put(id, patientResMapStruct.toDTO(entity));
+        }
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizePhone(String value) {
+        if (value == null) return null;
+        String digits = NON_DIGIT.matcher(value).replaceAll("");
+        return digits.isEmpty() ? null : digits;
     }
 }

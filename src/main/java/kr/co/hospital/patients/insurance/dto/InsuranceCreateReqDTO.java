@@ -22,6 +22,9 @@ public class InsuranceCreateReqDTO implements Serializable {
     @Schema(description = "Policy number", example = "POL-1234-5678")
     private String policyNo;
 
+    @Schema(description = "Verified flag")
+    private Boolean verifiedYn;
+
     @Schema(description = "Start date")
     private LocalDate startDate;
 

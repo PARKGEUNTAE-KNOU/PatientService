@@ -7,6 +7,8 @@ import kr.co.hospital.patients.patient.dto.UpdateReqDTO;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import kr.co.hospital.patients.patient.dto.PatientIdentifyReqDTO;
+import kr.co.hospital.patients.patient.dto.PatientIdentifyResDTO;
 
 public interface PatientService {
 
@@ -27,5 +29,6 @@ public interface PatientService {
     List<PatientResDTO> search(String type, String keyword);
 
     List<PatientResDTO> searchMulti(String name, String birthDate, String phone);
-}
 
+    List<PatientIdentifyResDTO> identify(PatientIdentifyReqDTO reqDTO);
+}

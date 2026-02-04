@@ -88,4 +88,121 @@
     </where>
     ORDER BY created_at DESC
   </select>
+
+  <select id="identifyStrong" resultType="kr.co.hospital.patients.patient.entity.PatientEntity">
+    SELECT
+      patient_id,
+      patient_no,
+      name,
+      gender,
+      birth_date,
+      phone,
+      email,
+      address,
+      address_detail,
+      guardian_name,
+      guardian_phone,
+      guardian_relation,
+      is_foreigner,
+      contact_priority,
+      note,
+      status_code,
+      is_vip,
+      photo_url,
+      created_at,
+      updated_at
+    FROM patient
+    WHERE status_code != 'INACTIVE'
+      AND LOWER(name) = LOWER(#{name})
+      AND TO_CHAR(birth_date, 'YYYY-MM-DD') = #{birthDate}
+      AND REGEXP_REPLACE(phone, '[^0-9]', '') = #{phoneDigits}
+    ORDER BY created_at DESC
+  </select>
+
+  <select id="identifyNameBirth" resultType="kr.co.hospital.patients.patient.entity.PatientEntity">
+    SELECT
+      patient_id,
+      patient_no,
+      name,
+      gender,
+      birth_date,
+      phone,
+      email,
+      address,
+      address_detail,
+      guardian_name,
+      guardian_phone,
+      guardian_relation,
+      is_foreigner,
+      contact_priority,
+      note,
+      status_code,
+      is_vip,
+      photo_url,
+      created_at,
+      updated_at
+    FROM patient
+    WHERE status_code != 'INACTIVE'
+      AND LOWER(name) = LOWER(#{name})
+      AND TO_CHAR(birth_date, 'YYYY-MM-DD') = #{birthDate}
+    ORDER BY created_at DESC
+  </select>
+
+  <select id="identifyNamePhone" resultType="kr.co.hospital.patients.patient.entity.PatientEntity">
+    SELECT
+      patient_id,
+      patient_no,
+      name,
+      gender,
+      birth_date,
+      phone,
+      email,
+      address,
+      address_detail,
+      guardian_name,
+      guardian_phone,
+      guardian_relation,
+      is_foreigner,
+      contact_priority,
+      note,
+      status_code,
+      is_vip,
+      photo_url,
+      created_at,
+      updated_at
+    FROM patient
+    WHERE status_code != 'INACTIVE'
+      AND LOWER(name) = LOWER(#{name})
+      AND REGEXP_REPLACE(phone, '[^0-9]', '') = #{phoneDigits}
+    ORDER BY created_at DESC
+  </select>
+
+  <select id="identifyBirthPhone" resultType="kr.co.hospital.patients.patient.entity.PatientEntity">
+    SELECT
+      patient_id,
+      patient_no,
+      name,
+      gender,
+      birth_date,
+      phone,
+      email,
+      address,
+      address_detail,
+      guardian_name,
+      guardian_phone,
+      guardian_relation,
+      is_foreigner,
+      contact_priority,
+      note,
+      status_code,
+      is_vip,
+      photo_url,
+      created_at,
+      updated_at
+    FROM patient
+    WHERE status_code != 'INACTIVE'
+      AND TO_CHAR(birth_date, 'YYYY-MM-DD') = #{birthDate}
+      AND REGEXP_REPLACE(phone, '[^0-9]', '') = #{phoneDigits}
+    ORDER BY created_at DESC
+  </select>
 </mapper>

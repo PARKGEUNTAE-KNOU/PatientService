@@ -5,8 +5,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.hospital.patients.common.response.ApiResponse;
 import kr.co.hospital.patients.consent.dto.ConsentCreateReqDTO;
+import kr.co.hospital.patients.consent.dto.ConsentLatestResDTO;
 import kr.co.hospital.patients.consent.dto.ConsentResDTO;
 import kr.co.hospital.patients.consent.dto.ConsentUpdateReqDTO;
+import kr.co.hospital.patients.consent.dto.ConsentWithdrawHistoryResDTO;
 import kr.co.hospital.patients.consent.service.ConsentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -112,6 +114,24 @@ public class ConsentController {
             return ResponseEntity.ok(new ApiResponse<>(false, "No results", List.of()));
         }
 
+        return ResponseEntity.ok(new ApiResponse<>(true, "OK", list));
+    }
+
+    @Operation(summary = "Latest consent status", description = "Latest consent status per consent type.")
+    @GetMapping("/latest")
+    public ResponseEntity<ApiResponse<List<ConsentLatestResDTO>>> latest(
+            @PathVariable Long patientId
+    ) {
+        List<ConsentLatestResDTO> list = service.findLatestByPatient(patientId);
+        return ResponseEntity.ok(new ApiResponse<>(true, "OK", list));
+    }
+
+    @Operation(summary = "Consent withdraw history", description = "Withdraw history for a patient.")
+    @GetMapping("/withdraw-history")
+    public ResponseEntity<ApiResponse<List<ConsentWithdrawHistoryResDTO>>> withdrawHistory(
+            @PathVariable Long patientId
+    ) {
+        List<ConsentWithdrawHistoryResDTO> list = service.findWithdrawHistory(patientId);
         return ResponseEntity.ok(new ApiResponse<>(true, "OK", list));
     }
 }

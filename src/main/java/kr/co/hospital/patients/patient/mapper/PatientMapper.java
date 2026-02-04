@@ -18,5 +18,26 @@ public interface PatientMapper {
             @Param("birthDate") String birthDate,
             @Param("phone") String phone
     );
+
+    List<PatientEntity> identifyStrong(
+            @Param("name") String name,
+            @Param("birthDate") String birthDate,
+            @Param("phoneDigits") String phoneDigits
+    );
+
+    List<PatientEntity> identifyNameBirth(
+            @Param("name") String name,
+            @Param("birthDate") String birthDate
+    );
+
+    List<PatientEntity> identifyNamePhone(
+            @Param("name") String name,
+            @Param("phoneDigits") String phoneDigits
+    );
+
+    List<PatientEntity> identifyBirthPhone(
+            @Param("birthDate") String birthDate,
+            @Param("phoneDigits") String phoneDigits
+    );
 }
 

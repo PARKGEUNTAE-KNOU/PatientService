@@ -71,7 +71,7 @@ public class InsuranceServiceImpl implements InsuranceService {
 
         InsuranceEntity entity = insuranceReqMapStruct.toEntity(insuranceCreateReqDTO);
         entity.setActiveYn(Boolean.TRUE);
-        entity.setVerifiedYn(Boolean.FALSE);
+        entity.setVerifiedYn(Boolean.TRUE.equals(insuranceCreateReqDTO.getVerifiedYn()));
 
         InsuranceEntity saved = insuranceRepository.save(entity);
         logHistory("CREATE", null, saved, "system");

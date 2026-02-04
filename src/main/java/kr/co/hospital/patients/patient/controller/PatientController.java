@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.hospital.patients.common.response.ApiResponse;
 import kr.co.hospital.patients.patient.dto.CreateReqDTO;
+import kr.co.hospital.patients.patient.dto.PatientIdentifyReqDTO;
+import kr.co.hospital.patients.patient.dto.PatientIdentifyResDTO;
 import kr.co.hospital.patients.patient.dto.PatientResDTO;
 import kr.co.hospital.patients.patient.dto.StatusChangeReqDTO;
 import kr.co.hospital.patients.patient.dto.UpdateReqDTO;
@@ -149,6 +151,15 @@ public class PatientController {
             return ResponseEntity.ok(new ApiResponse<>(false, "No results", List.of()));
         }
 
+        return ResponseEntity.ok(new ApiResponse<>(true, "OK", list));
+    }
+
+    @Operation(summary = "Identify patients", description = "Identify possible duplicate patients.")
+    @PostMapping("/identify")
+    public ResponseEntity<ApiResponse<List<PatientIdentifyResDTO>>> identify(
+            @RequestBody PatientIdentifyReqDTO reqDTO
+    ) {
+        List<PatientIdentifyResDTO> list = service.identify(reqDTO);
         return ResponseEntity.ok(new ApiResponse<>(true, "OK", list));
     }
 }
