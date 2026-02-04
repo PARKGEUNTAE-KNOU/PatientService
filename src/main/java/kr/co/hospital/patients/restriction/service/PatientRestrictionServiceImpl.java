@@ -1,0 +1,96 @@
+package kr.co.hospital.patients.restriction.service;
+
+import kr.co.hospital.patients.restriction.dto.PatientRestrictionCreateReqDTO;
+import kr.co.hospital.patients.restriction.dto.PatientRestrictionResDTO;
+import kr.co.hospital.patients.restriction.dto.PatientRestrictionUpdateReqDTO;
+import kr.co.hospital.patients.restriction.entity.PatientRestrictionEntity;
+import kr.co.hospital.patients.restriction.exception.PatientRestrictionNotFoundException;
+import kr.co.hospital.patients.restriction.mapper.PatientRestrictionMapper;
+import kr.co.hospital.patients.restriction.mapstruct.PatientRestrictionReqMapStruct;
+import kr.co.hospital.patients.restriction.mapstruct.PatientRestrictionResMapStruct;
+import kr.co.hospital.patients.restriction.repository.PatientRestrictionRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Slf4j
+public class PatientRestrictionServiceImpl implements PatientRestrictionService {
+
+    private final PatientRestrictionRepository patientRestrictionRepository;
+    private final PatientRestrictionMapper patientRestrictionMapper;
+    private final PatientRestrictionReqMapStruct patientRestrictionReqMapStruct;
+    private final PatientRestrictionResMapStruct patientRestrictionResMapStruct;
+
+    @Override
+    public List<PatientRestrictionResDTO> findList() {
+        log.info("Service: list patient restrictions");
+        List<PatientRestrictionEntity> entities = patientRestrictionRepository.findAll();
+        return patientRestrictionResMapStruct.toDTOList(entities);
+    }
+
+    @Override
+    @Cacheable(value = "PATIENT_RESTRICTION", key = "#id")
+    public PatientRestrictionResDTO findDetail(Long id) {
+        log.info("Service: restriction detail, id={}", id);
+        PatientRestrictionEntity entity = patientRestrictionRepository.findById(id)
+                .orElseThrow(() -> new PatientRestrictionNotFoundException(id));
+        return patientRestrictionResMapStruct.toDTO(entity);
+    }
+
+    @Override
+    @Transactional
+    public PatientRestrictionResDTO register(PatientRestrictionCreateReqDTO createReqDTO) {
+        log.info("Service: create restriction");
+        PatientRestrictionEntity entity = patientRestrictionReqMapStruct.toEntity(createReqDTO);
+        if (entity.getActiveYn() == null) {
+            entity.setActiveYn(Boolean.TRUE);
+        }
+        PatientRestrictionEntity saved = patientRestrictionRepository.save(entity);
+        return patientRestrictionResMapStruct.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_RESTRICTION", key = "#id")
+    public PatientRestrictionResDTO modify(Long id, PatientRestrictionUpdateReqDTO updateReqDTO) {
+        log.info("Service: update restriction, id={}", id);
+        PatientRestrictionEntity saved = patientRestrictionRepository.findById(id)
+                .orElseThrow(() -> new PatientRestrictionNotFoundException(id));
+
+        if (updateReqDTO.getRestrictionType() != null) saved.setRestrictionType(updateReqDTO.getRestrictionType());
+        if (updateReqDTO.getActiveYn() != null) saved.setActiveYn(updateReqDTO.getActiveYn());
+        if (updateReqDTO.getReason() != null) saved.setReason(updateReqDTO.getReason());
+        if (updateReqDTO.getEndAt() != null) saved.setEndAt(updateReqDTO.getEndAt());
+
+        return patientRestrictionResMapStruct.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_RESTRICTION", key = "#id")
+    public void remove(Long id) {
+        log.info("Service: delete restriction, id={}", id);
+        if (!patientRestrictionRepository.existsById(id)) {
+            throw new PatientRestrictionNotFoundException(id);
+        }
+        patientRestrictionRepository.deleteById(id);
+    }
+
+    @Override
+    public List<PatientRestrictionResDTO> search(String type, String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            throw new IllegalArgumentException("keyword is required");
+        }
+        List<PatientRestrictionEntity> entities =
+                patientRestrictionMapper.search(type, keyword.trim());
+        return patientRestrictionResMapStruct.toDTOList(entities);
+    }
+}
