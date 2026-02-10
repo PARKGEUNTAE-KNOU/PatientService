@@ -7,7 +7,7 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "consent_withdraw_history")
+@Table(name = "patient_consent_history")
 @Getter
 @Setter
 public class ConsentWithdrawHistoryEntity {
@@ -15,7 +15,7 @@ public class ConsentWithdrawHistoryEntity {
     @Id
     @SequenceGenerator(
             name = "consent_withdraw_history_seq",
-            sequenceName = "LHS.CONSENT_WITHDRAW_HISTORY_SEQ",
+            sequenceName = "CONSENT_WITHDRAW_HISTORY_SEQ",
             allocationSize = 1
     )
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "consent_withdraw_history_seq")

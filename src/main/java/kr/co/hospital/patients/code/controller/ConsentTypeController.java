@@ -46,19 +46,19 @@ public class ConsentTypeController {
     }
 
     @Operation(summary = "Update consent type")
-    @PutMapping("/{id}")
+    @PutMapping("/{code}")
     public ResponseEntity<ApiResponse<ConsentTypeRes>> update(
-            @PathVariable Long id,
+            @PathVariable String code,
             @RequestBody ConsentTypeReq req
     ) {
-        ConsentTypeRes updated = consentTypeService.update(id, req);
+        ConsentTypeRes updated = consentTypeService.update(code, req);
         return ResponseEntity.ok(new ApiResponse<>(true, "OK", updated));
     }
 
     @Operation(summary = "Deactivate consent type")
-    @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deactivate(@PathVariable Long id) {
-        consentTypeService.deactivate(id);
+    @DeleteMapping("/{code}")
+    public ResponseEntity<ApiResponse<Void>> deactivate(@PathVariable String code) {
+        consentTypeService.deactivate(code);
         return ResponseEntity.ok(new ApiResponse<>(true, "OK", null));
     }
 }

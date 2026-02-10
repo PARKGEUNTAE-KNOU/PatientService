@@ -23,17 +23,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.sql.Date;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
@@ -50,7 +51,19 @@ public class PatientServiceImpl implements PatientService {
     private final PatientReqMapStruct patientReqMapStruct;
     private final PatientResMapStruct patientResMapStruct;
     private final FileStorageService fileStorageService;
+    private final JdbcTemplate jdbcTemplate;
     private static final Pattern NON_DIGIT = Pattern.compile("[^0-9]");
+    private static final DateTimeFormatter PATIENT_NO_DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
+    private static final String PATIENT_NO_SEQ_TYPE = "PATIENT_NO";
+    private static final String PATIENT_NO_MERGE_SQL =
+            "MERGE INTO NO_SEQUENCE t " +
+            "USING (SELECT ? AS seq_date, ? AS seq_type FROM dual) s " +
+            "ON (t.seq_date = s.seq_date AND t.seq_type = s.seq_type) " +
+            "WHEN MATCHED THEN UPDATE SET t.last_no = t.last_no + 1 " +
+            "WHEN NOT MATCHED THEN INSERT (seq_date, seq_type, last_no) " +
+            "VALUES (s.seq_date, s.seq_type, 1)";
+    private static final String PATIENT_NO_SELECT_SQL =
+            "SELECT last_no FROM NO_SEQUENCE WHERE seq_date = ? AND seq_type = ?";
 
     @Override
     public List<PatientResDTO> findList() {
@@ -349,9 +362,19 @@ public class PatientServiceImpl implements PatientService {
     }
 
     private String genPatientNo() {
-        String date = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
-        String token = UUID.randomUUID().toString().replace("-", "").substring(0, 4);
-        return "P" + date + "-" + token;
+        LocalDate today = LocalDate.now();
+        Date seqDate = Date.valueOf(today);
+        jdbcTemplate.update(PATIENT_NO_MERGE_SQL, seqDate, PATIENT_NO_SEQ_TYPE);
+        Integer lastNo = jdbcTemplate.queryForObject(
+                PATIENT_NO_SELECT_SQL,
+                Integer.class,
+                seqDate,
+                PATIENT_NO_SEQ_TYPE
+        );
+        if (lastNo == null) {
+            throw new IllegalStateException("NO_SEQUENCE returned null last_no for patient number");
+        }
+        return "P" + today.format(PATIENT_NO_DATE_FORMAT) + "-" + String.format("%06d", lastNo);
     }
     @Override
     @Transactional

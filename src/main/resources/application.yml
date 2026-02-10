@@ -9,7 +9,7 @@ spring:
   datasource:
     driver-class-name: oracle.jdbc.OracleDriver
     url: jdbc:oracle:thin:@//192.168.1.67:1521/xe
-    username: LHS
+    username: HOSPITAL
     password: 1111
 
   jpa:

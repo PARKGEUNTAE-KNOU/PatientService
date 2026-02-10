@@ -22,8 +22,10 @@ public class UpdateReqDTO implements Serializable {
     @Schema(description = "성별")
     private String gender;
     @Schema(description = "생년월일")
+
     private LocalDate birthDate;
     @Schema(description = "주소")
+
     private String address;
     @Schema(description = "상세주소")
     private String addressDetail;

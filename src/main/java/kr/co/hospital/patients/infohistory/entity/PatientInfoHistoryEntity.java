@@ -22,7 +22,7 @@ public class PatientInfoHistoryEntity {
     @Id
     @SequenceGenerator(
             name = "patient_info_history_seq",
-            sequenceName = "LHS.PATIENT_INFO_HISTORY_SEQ",
+            sequenceName = "PATIENT_INFO_HISTORY_SEQ",
             allocationSize = 1
     )
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "patient_info_history_seq")

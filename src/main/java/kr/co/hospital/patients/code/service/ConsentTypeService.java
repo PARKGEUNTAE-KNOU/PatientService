@@ -9,6 +9,6 @@ public interface ConsentTypeService {
     List<ConsentTypeRes> findActive();
     List<ConsentTypeRes> findAll();
     ConsentTypeRes create(ConsentTypeReq req);
-    ConsentTypeRes update(Long id, ConsentTypeReq req);
-    void deactivate(Long id);
+    ConsentTypeRes update(String code, ConsentTypeReq req);
+    void deactivate(String code);
 }

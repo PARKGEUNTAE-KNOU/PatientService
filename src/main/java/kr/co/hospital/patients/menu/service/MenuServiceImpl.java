@@ -33,6 +33,9 @@ public class MenuServiceImpl implements MenuService {
         List<MenuTreeRes> roots = new ArrayList<>();
 
         for (MenuEntity e : entities) {
+            if (e == null) {
+                continue;
+            }
             MenuTreeRes node = new MenuTreeRes();
             node.setId(e.getId());
             node.setCode(e.getCode());

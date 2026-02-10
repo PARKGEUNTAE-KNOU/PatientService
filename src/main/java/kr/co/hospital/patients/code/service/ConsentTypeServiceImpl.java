@@ -24,7 +24,7 @@ public class ConsentTypeServiceImpl implements ConsentTypeService {
     @Override
     public List<ConsentTypeRes> findActive() {
         return codeRepository
-                .findAllByGroupCodeAndIsActiveTrueOrderBySortOrderAscIdAsc(GROUP_CODE)
+                .findAllByGroupCodeAndIsActiveTrueOrderBySortOrderAscCodeAsc(GROUP_CODE)
                 .stream()
                 .map(this::toRes)
                 .collect(Collectors.toList());
@@ -33,7 +33,7 @@ public class ConsentTypeServiceImpl implements ConsentTypeService {
     @Override
     public List<ConsentTypeRes> findAll() {
         return codeRepository
-                .findAllByGroupCodeOrderBySortOrderAscIdAsc(GROUP_CODE)
+                .findAllByGroupCodeOrderBySortOrderAscCodeAsc(GROUP_CODE)
                 .stream()
                 .map(this::toRes)
                 .collect(Collectors.toList());
@@ -56,7 +56,6 @@ public class ConsentTypeServiceImpl implements ConsentTypeService {
         }
 
         CodeEntity entity = new CodeEntity();
-        entity.setId(nextId());
         entity.setGroupCode(GROUP_CODE);
         entity.setCode(req.getCode().trim());
         entity.setName(req.getName().trim());
@@ -69,16 +68,16 @@ public class ConsentTypeServiceImpl implements ConsentTypeService {
 
     @Override
     @Transactional
-    public ConsentTypeRes update(Long id, ConsentTypeReq req) {
-        CodeEntity entity = codeRepository.findById(id)
+    public ConsentTypeRes update(String code, ConsentTypeReq req) {
+        CodeEntity entity = codeRepository.findByGroupCodeAndCode(GROUP_CODE, code)
                 .orElseThrow(() -> new IllegalArgumentException("consent type not found"));
 
         if (req.getCode() != null && !req.getCode().isBlank()) {
-            String code = req.getCode().trim();
-            if (!code.equals(entity.getCode())) {
-                codeRepository.findByGroupCodeAndCode(GROUP_CODE, code)
+            String nextCode = req.getCode().trim();
+            if (!nextCode.equals(entity.getCode())) {
+                codeRepository.findByGroupCodeAndCode(GROUP_CODE, nextCode)
                         .ifPresent(e -> { throw new IllegalArgumentException("code already exists"); });
-                entity.setCode(code);
+                entity.setCode(nextCode);
             }
         }
         if (req.getName() != null && !req.getName().isBlank()) {
@@ -92,21 +91,14 @@ public class ConsentTypeServiceImpl implements ConsentTypeService {
 
     @Override
     @Transactional
-    public void deactivate(Long id) {
-        CodeEntity entity = codeRepository.findById(id)
+    public void deactivate(String code) {
+        CodeEntity entity = codeRepository.findByGroupCodeAndCode(GROUP_CODE, code)
                 .orElseThrow(() -> new IllegalArgumentException("consent type not found"));
         entity.setIsActive(Boolean.FALSE);
     }
 
-    private Long nextId() {
-        return codeRepository.findTopByOrderByIdDesc()
-                .map(e -> e.getId() + 1)
-                .orElse(1L);
-    }
-
     private ConsentTypeRes toRes(CodeEntity entity) {
         ConsentTypeRes res = new ConsentTypeRes();
-        res.setId(entity.getId());
         res.setCode(entity.getCode());
         res.setName(entity.getName());
         res.setSortOrder(entity.getSortOrder());
