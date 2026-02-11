@@ -15,4 +15,6 @@ public interface CodeRepository extends JpaRepository<CodeEntity, CodeId> {
 
     Optional<CodeEntity> findByGroupCodeAndCode(String groupCode, String code);
 
+    boolean existsByGroupCodeAndCodeAndIsActiveTrue(String groupCode, String code);
+
 }

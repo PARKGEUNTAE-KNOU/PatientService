@@ -13,7 +13,7 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "restriction")
+@Table(name = "patient_restriction")
 @Getter
 @Setter
 public class PatientRestrictionEntity {

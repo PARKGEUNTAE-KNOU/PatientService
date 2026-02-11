@@ -1,6 +1,7 @@
 package kr.co.hospital.patients.consent.service;
 
 import kr.co.hospital.patients.common.storage.FileStorageService;
+import kr.co.hospital.patients.code.service.CodeValidationService;
 import kr.co.hospital.patients.consent.dto.ConsentCreateReqDTO;
 import kr.co.hospital.patients.consent.dto.ConsentLatestResDTO;
 import kr.co.hospital.patients.consent.dto.ConsentResDTO;
@@ -33,6 +34,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 @Slf4j
 public class ConsentServiceImpl implements ConsentService {
+    private static final String GROUP_CONSENT_TYPE = "CONSENT_TYPE";
 
     private final ConsentRepository consentRepository;
     private final ConsentMapper consentMapper;
@@ -40,6 +42,7 @@ public class ConsentServiceImpl implements ConsentService {
     private final ConsentResMapStruct consentResMapStruct;
     private final FileStorageService fileStorageService;
     private final ConsentWithdrawHistoryRepository consentWithdrawHistoryRepository;
+    private final CodeValidationService codeValidationService;
 
     @Override
     public List<ConsentResDTO> findList(Long patientId) {
@@ -61,6 +64,11 @@ public class ConsentServiceImpl implements ConsentService {
     @Transactional
     public ConsentResDTO register(Long patientId, ConsentCreateReqDTO createReqDTO, MultipartFile file) {
         log.info("Service: consent create, patientId={}", patientId);
+        codeValidationService.validateActiveCode(
+                GROUP_CONSENT_TYPE,
+                createReqDTO.getConsentType(),
+                "consentType"
+        );
 
         ConsentEntity entity = consentReqMapStruct.toEntity(createReqDTO);
         if (createReqDTO.getPatientId() != null && !patientId.equals(createReqDTO.getPatientId())) {

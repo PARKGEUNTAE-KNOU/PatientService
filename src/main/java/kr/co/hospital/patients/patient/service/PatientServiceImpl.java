@@ -1,6 +1,7 @@
 package kr.co.hospital.patients.patient.service;
 
 import kr.co.hospital.patients.common.storage.FileStorageService;
+import kr.co.hospital.patients.code.service.CodeValidationService;
 import kr.co.hospital.patients.patient.dto.CreateReqDTO;
 import kr.co.hospital.patients.patient.dto.PatientIdentifyReqDTO;
 import kr.co.hospital.patients.patient.dto.PatientIdentifyResDTO;
@@ -42,6 +43,7 @@ import java.util.regex.Pattern;
 @Transactional(readOnly = true)
 @Slf4j
 public class PatientServiceImpl implements PatientService {
+    private static final String GROUP_PATIENT_STATUS = "PATIENT_STATUS";
 
     private final PatientRepository patientRepository;
     private final PatientStatusHistoryRepository patientStatusHistoryRepository;
@@ -51,6 +53,7 @@ public class PatientServiceImpl implements PatientService {
     private final PatientReqMapStruct patientReqMapStruct;
     private final PatientResMapStruct patientResMapStruct;
     private final FileStorageService fileStorageService;
+    private final CodeValidationService codeValidationService;
     private final JdbcTemplate jdbcTemplate;
     private static final Pattern NON_DIGIT = Pattern.compile("[^0-9]");
     private static final DateTimeFormatter PATIENT_NO_DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
@@ -172,9 +175,7 @@ public class PatientServiceImpl implements PatientService {
 
         String before = entity.getStatusCode();
         String after = statusChangeReqDTO.getStatusCode();
-        if (after == null || after.isBlank()) {
-            throw new IllegalArgumentException("statusCode is required");
-        }
+        codeValidationService.validateActiveCode(GROUP_PATIENT_STATUS, after, "statusCode");
 
         entity.setStatusCode(after);
         if (!after.equals(before)) {
