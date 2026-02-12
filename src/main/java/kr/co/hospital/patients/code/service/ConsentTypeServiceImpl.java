@@ -3,12 +3,14 @@ package kr.co.hospital.patients.code.service;
 import kr.co.hospital.patients.code.dto.ConsentTypeReq;
 import kr.co.hospital.patients.code.dto.ConsentTypeRes;
 import kr.co.hospital.patients.code.entity.CodeEntity;
+import kr.co.hospital.patients.code.repository.CodeGroupRepository;
 import kr.co.hospital.patients.code.repository.CodeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -20,9 +22,14 @@ public class ConsentTypeServiceImpl implements ConsentTypeService {
     private static final String GROUP_CODE = "CONSENT_TYPE";
 
     private final CodeRepository codeRepository;
+    private final CodeGroupRepository codeGroupRepository;
 
     @Override
     public List<ConsentTypeRes> findActive() {
+        boolean groupActive = codeGroupRepository.countByGroupCodeAndIsActiveTrue(GROUP_CODE) > 0;
+        if (!groupActive) {
+            return Collections.emptyList();
+        }
         return codeRepository
                 .findAllByGroupCodeAndIsActiveTrueOrderBySortOrderAscCodeAsc(GROUP_CODE)
                 .stream()

@@ -14,7 +14,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "http://127.0.0.1:*",
                         "http://192.168.*.*:*"
                 )
-                .allowedMethods("GET","POST","PUT","DELETE","OPTIONS")
+                .allowedMethods("GET","POST","PUT","PATCH","DELETE","OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true);
     }
