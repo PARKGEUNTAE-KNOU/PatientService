@@ -24,14 +24,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.jdbc.core.CallableStatementCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.sql.Date;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import java.sql.CallableStatement;
+import java.sql.Types;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,17 +57,7 @@ public class PatientServiceImpl implements PatientService {
     private final CodeValidationService codeValidationService;
     private final JdbcTemplate jdbcTemplate;
     private static final Pattern NON_DIGIT = Pattern.compile("[^0-9]");
-    private static final DateTimeFormatter PATIENT_NO_DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
-    private static final String PATIENT_NO_SEQ_TYPE = "PATIENT_NO";
-    private static final String PATIENT_NO_MERGE_SQL =
-            "MERGE INTO NO_SEQUENCE t " +
-            "USING (SELECT ? AS seq_date, ? AS seq_type FROM dual) s " +
-            "ON (t.seq_date = s.seq_date AND t.seq_type = s.seq_type) " +
-            "WHEN MATCHED THEN UPDATE SET t.last_no = t.last_no + 1 " +
-            "WHEN NOT MATCHED THEN INSERT (seq_date, seq_type, last_no) " +
-            "VALUES (s.seq_date, s.seq_type, 1)";
-    private static final String PATIENT_NO_SELECT_SQL =
-            "SELECT last_no FROM NO_SEQUENCE WHERE seq_date = ? AND seq_type = ?";
+    private static final String PATIENT_NO_CALL_SQL = "{call SP_NEXT_PATIENT_NO(?)}";
 
     @Override
     public List<PatientResDTO> findList() {
@@ -363,19 +354,20 @@ public class PatientServiceImpl implements PatientService {
     }
 
     private String genPatientNo() {
-        LocalDate today = LocalDate.now();
-        Date seqDate = Date.valueOf(today);
-        jdbcTemplate.update(PATIENT_NO_MERGE_SQL, seqDate, PATIENT_NO_SEQ_TYPE);
-        Integer lastNo = jdbcTemplate.queryForObject(
-                PATIENT_NO_SELECT_SQL,
-                Integer.class,
-                seqDate,
-                PATIENT_NO_SEQ_TYPE
+        String patientNo = jdbcTemplate.execute(
+                PATIENT_NO_CALL_SQL,
+                (CallableStatementCallback<String>) cs -> {
+                    cs.registerOutParameter(1, Types.VARCHAR);
+                    cs.execute();
+                    return cs.getString(1);
+                }
         );
-        if (lastNo == null) {
-            throw new IllegalStateException("NO_SEQUENCE returned null last_no for patient number");
+
+        if (patientNo == null || patientNo.isBlank()) {
+            throw new IllegalStateException("SP_NEXT_PATIENT_NO returned empty value");
         }
-        return "P" + today.format(PATIENT_NO_DATE_FORMAT) + "-" + String.format("%06d", lastNo);
+
+        return patientNo;
     }
     @Override
     @Transactional
