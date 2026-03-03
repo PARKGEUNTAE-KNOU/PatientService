@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.hospital.patients.common.response.ApiResponse;
 import kr.co.hospital.patients.insurance.dto.InsuranceCreateReqDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceResDTO;
+import kr.co.hospital.patients.insurance.dto.InsuranceTodayItemResDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceUpdateReqDTO;
 import kr.co.hospital.patients.insurance.service.InsuranceService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,14 @@ import java.util.List;
 public class InsuranceController {
 
     private final InsuranceService service;
+
+    @Operation(summary = "Today's insurances", description = "오늘 등록·수정된 보험 건 목록")
+    @GetMapping("/today")
+    public ResponseEntity<ApiResponse<List<InsuranceTodayItemResDTO>>> findToday() {
+        log.info("Controller: GET /api/insurances/today");
+        List<InsuranceTodayItemResDTO> list = service.findTodayItems();
+        return ResponseEntity.ok(new ApiResponse<>(true, "OK", list));
+    }
 
     @Operation(summary = "List insurances", description = "List all insurances.")
     @GetMapping

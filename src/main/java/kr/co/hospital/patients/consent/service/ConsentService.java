@@ -4,6 +4,7 @@ package kr.co.hospital.patients.consent.service;
 import kr.co.hospital.patients.consent.dto.ConsentCreateReqDTO;
 import kr.co.hospital.patients.consent.dto.ConsentLatestResDTO;
 import kr.co.hospital.patients.consent.dto.ConsentResDTO;
+import kr.co.hospital.patients.consent.dto.ConsentTodayItemResDTO;
 import kr.co.hospital.patients.consent.dto.ConsentUpdateReqDTO;
 import kr.co.hospital.patients.consent.dto.ConsentWithdrawHistoryResDTO;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,6 +12,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 public interface ConsentService {
+
+    List<ConsentTodayItemResDTO> findTodayItems();
 
     List<ConsentResDTO> findList(Long patientId);
 

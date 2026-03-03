@@ -5,6 +5,7 @@ import kr.co.hospital.patients.code.service.CodeValidationService;
 import kr.co.hospital.patients.consent.dto.ConsentCreateReqDTO;
 import kr.co.hospital.patients.consent.dto.ConsentLatestResDTO;
 import kr.co.hospital.patients.consent.dto.ConsentResDTO;
+import kr.co.hospital.patients.consent.dto.ConsentTodayItemResDTO;
 import kr.co.hospital.patients.consent.dto.ConsentUpdateReqDTO;
 import kr.co.hospital.patients.consent.dto.ConsentWithdrawHistoryResDTO;
 import kr.co.hospital.patients.consent.entity.ConsentEntity;
@@ -15,6 +16,8 @@ import kr.co.hospital.patients.consent.mapstruct.ConsentReqMapStruct;
 import kr.co.hospital.patients.consent.mapstruct.ConsentResMapStruct;
 import kr.co.hospital.patients.consent.repository.ConsentRepository;
 import kr.co.hospital.patients.consent.repository.ConsentWithdrawHistoryRepository;
+import kr.co.hospital.patients.patient.entity.PatientEntity;
+import kr.co.hospital.patients.patient.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -23,8 +26,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -37,12 +42,41 @@ public class ConsentServiceImpl implements ConsentService {
     private static final String GROUP_CONSENT_TYPE = "CONSENT_TYPE";
 
     private final ConsentRepository consentRepository;
+    private final PatientRepository patientRepository;
     private final ConsentMapper consentMapper;
     private final ConsentReqMapStruct consentReqMapStruct;
     private final ConsentResMapStruct consentResMapStruct;
     private final FileStorageService fileStorageService;
     private final ConsentWithdrawHistoryRepository consentWithdrawHistoryRepository;
     private final CodeValidationService codeValidationService;
+
+    @Override
+    public List<ConsentTodayItemResDTO> findTodayItems() {
+        LocalDateTime start = LocalDate.now().atStartOfDay();
+        LocalDateTime end = LocalDate.now().plusDays(1).atStartOfDay();
+        List<ConsentEntity> entities = consentRepository.findByCreatedAtOrUpdatedAtToday(start, end);
+        Map<Long, ConsentEntity> latestByPatient = new LinkedHashMap<>();
+        for (ConsentEntity e : entities) {
+            Long pid = e.getPatientId();
+            if (!latestByPatient.containsKey(pid)) {
+                latestByPatient.put(pid, e);
+            }
+        }
+        return latestByPatient.entrySet().stream()
+                .map(entry -> {
+                    Long patientId = entry.getKey();
+                    ConsentEntity c = entry.getValue();
+                    LocalDateTime updatedAt = c.getUpdatedAt() != null ? c.getUpdatedAt() : c.getCreatedAt();
+                    PatientEntity p = patientRepository.findById(patientId).orElse(null);
+                    return new ConsentTodayItemResDTO(
+                            patientId,
+                            p != null ? p.getName() : null,
+                            p != null ? p.getPatientNo() : null,
+                            updatedAt
+                    );
+                })
+                .collect(Collectors.toList());
+    }
 
     @Override
     public List<ConsentResDTO> findList(Long patientId) {

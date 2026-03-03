@@ -33,6 +33,9 @@ public class PatientEntity {
     @Column(length = 1)
     private String gender;
 
+    @Column(length = 13)
+    private String rrn;
+
     @Column(name = "birth_date")
     private LocalDate birthDate;
 
@@ -48,20 +51,8 @@ public class PatientEntity {
     @Column(name = "address_detail", length = 100)
     private String addressDetail;
 
-    @Column(name = "guardian_name", length = 50)
-    private String guardianName;
-
-    @Column(name = "guardian_phone", length = 20)
-    private String guardianPhone;
-
-    @Column(name = "guardian_relation", length = 30)
-    private String guardianRelation;
-
     @Column(name = "is_foreigner", nullable = false)
     private Boolean isForeigner;
-
-    @Column(name = "contact_priority", length = 20, nullable = false)
-    private String contactPriority;
 
     @Column(name = "note", length = 500)
     private String note;

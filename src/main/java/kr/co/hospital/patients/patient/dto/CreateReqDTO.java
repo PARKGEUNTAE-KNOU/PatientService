@@ -1,11 +1,13 @@
 package kr.co.hospital.patients.patient.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import kr.co.hospital.patients.family.dto.PatientFamilyCreateReqDTO;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.util.List;
 
 @Getter
 @AllArgsConstructor
@@ -23,22 +25,18 @@ public class CreateReqDTO implements Serializable {
     private String gender;
     @Schema(description = "생년월일")
     private LocalDate birthDate;
+    @Schema(description = "주민등록번호(외국인등록번호) 13자리")
+    private String rrn;
     @Schema(description = "주소")
     private String address;
     @Schema(description = "상세주소")
     private String addressDetail;
 
-    @Schema(description = "보호자 이름")
-    private String guardianName;
-    @Schema(description = "보호자 연락처")
-    private String guardianPhone;
-    @Schema(description = "보호자 관계")
-    private String guardianRelation;
-
     @Schema(description = "외국인 여부")
     private Boolean isForeigner;
-    @Schema(description = "연락 우선순위(PATIENT/GUARDIAN)")
-    private String contactPriority;
     @Schema(description = "알레르기/주의사항 노트")
     private String note;
+
+    @Schema(description = "가족 목록")
+    private List<PatientFamilyCreateReqDTO> families;
 }

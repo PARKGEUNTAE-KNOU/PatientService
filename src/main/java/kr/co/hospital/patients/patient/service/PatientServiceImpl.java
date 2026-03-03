@@ -17,6 +17,8 @@ import kr.co.hospital.patients.patient.exception.PatientNotFoundException;
 import kr.co.hospital.patients.patient.mapper.PatientMapper;
 import kr.co.hospital.patients.patient.mapstruct.PatientReqMapStruct;
 import kr.co.hospital.patients.patient.mapstruct.PatientResMapStruct;
+import kr.co.hospital.patients.family.dto.PatientFamilyCreateReqDTO;
+import kr.co.hospital.patients.family.service.PatientFamilyService;
 import kr.co.hospital.patients.patient.repository.PatientRepository;
 import kr.co.hospital.patients.statushistory.entity.PatientStatusHistoryEntity;
 import kr.co.hospital.patients.statushistory.repository.PatientStatusHistoryRepository;
@@ -47,6 +49,7 @@ public class PatientServiceImpl implements PatientService {
     private static final String GROUP_PATIENT_STATUS = "PATIENT_STATUS";
 
     private final PatientRepository patientRepository;
+    private final PatientFamilyService patientFamilyService;
     private final PatientStatusHistoryRepository patientStatusHistoryRepository;
     private final PatientInfoHistoryRepository patientInfoHistoryRepository;
     private final ObjectMapper objectMapper;
@@ -57,7 +60,7 @@ public class PatientServiceImpl implements PatientService {
     private final CodeValidationService codeValidationService;
     private final JdbcTemplate jdbcTemplate;
     private static final Pattern NON_DIGIT = Pattern.compile("[^0-9]");
-    private static final String PATIENT_NO_CALL_SQL = "{call SP_NEXT_PATIENT_NO(?)}";
+    private static final String PATIENT_NO_CALL_SQL = "{call SP_NEXT_NO(?, ?)}";
 
     @Override
     public List<PatientResDTO> findList() {
@@ -94,9 +97,6 @@ public class PatientServiceImpl implements PatientService {
         if (entity.getIsForeigner() == null) {
             entity.setIsForeigner(Boolean.FALSE);
         }
-        if (entity.getContactPriority() == null || entity.getContactPriority().isBlank()) {
-            entity.setContactPriority("PATIENT");
-        }
 
         if (file != null && !file.isEmpty()) {
             String photoUrl = fileStorageService.save(file, "patients");
@@ -106,6 +106,10 @@ public class PatientServiceImpl implements PatientService {
         PatientEntity saved = patientRepository.save(entity);
         logInfoHistory("CREATE", null, saved, "system");
         logStatusHistory(saved.getPatientId(), "NEW", "ACTIVE", "Created", null);
+
+        if (createreqDTO.getFamilies() != null && !createreqDTO.getFamilies().isEmpty()) {
+            patientFamilyService.createForPatient(saved.getPatientId(), createreqDTO.getFamilies());
+        }
 
         return patientResMapStruct.toDTO(saved);
     }
@@ -126,14 +130,11 @@ public class PatientServiceImpl implements PatientService {
         saved.setPhone(updatereqDTO.getPhone());
         saved.setGender(updatereqDTO.getGender());
         saved.setBirthDate(updatereqDTO.getBirthDate());
+        saved.setRrn(updatereqDTO.getRrn());
         saved.setAddress(updatereqDTO.getAddress());
         saved.setAddressDetail(updatereqDTO.getAddressDetail());
 
-        saved.setGuardianName(updatereqDTO.getGuardianName());
-        saved.setGuardianPhone(updatereqDTO.getGuardianPhone());
-        saved.setGuardianRelation(updatereqDTO.getGuardianRelation());
         saved.setIsForeigner(updatereqDTO.getIsForeigner());
-        saved.setContactPriority(updatereqDTO.getContactPriority());
         saved.setNote(updatereqDTO.getNote());
 
         logInfoHistory("UPDATE", before, saved, "system");
@@ -296,6 +297,7 @@ public class PatientServiceImpl implements PatientService {
         copy.setName(src.getName());
         copy.setGender(src.getGender());
         copy.setBirthDate(src.getBirthDate());
+        copy.setRrn(src.getRrn());
         copy.setPhone(src.getPhone());
         copy.setEmail(src.getEmail());
         copy.setAddress(src.getAddress());
@@ -305,11 +307,7 @@ public class PatientServiceImpl implements PatientService {
         copy.setPhotoUrl(src.getPhotoUrl());
         copy.setCreatedAt(src.getCreatedAt());
         copy.setUpdatedAt(src.getUpdatedAt());
-        copy.setGuardianName(src.getGuardianName());
-        copy.setGuardianPhone(src.getGuardianPhone());
-        copy.setGuardianRelation(src.getGuardianRelation());
         copy.setIsForeigner(src.getIsForeigner());
-        copy.setContactPriority(src.getContactPriority());
         copy.setNote(src.getNote());
         return copy;
     }
@@ -357,14 +355,15 @@ public class PatientServiceImpl implements PatientService {
         String patientNo = jdbcTemplate.execute(
                 PATIENT_NO_CALL_SQL,
                 (CallableStatementCallback<String>) cs -> {
-                    cs.registerOutParameter(1, Types.VARCHAR);
+                    cs.setString(1, "PATIENT_NO");
+                    cs.registerOutParameter(2, Types.VARCHAR);
                     cs.execute();
-                    return cs.getString(1);
+                    return cs.getString(2);
                 }
         );
 
         if (patientNo == null || patientNo.isBlank()) {
-            throw new IllegalStateException("SP_NEXT_PATIENT_NO returned empty value");
+            throw new IllegalStateException("SP_NEXT_NO returned empty value");
         }
 
         return patientNo;

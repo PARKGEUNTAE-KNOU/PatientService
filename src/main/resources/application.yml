@@ -21,9 +21,10 @@ spring:
         format_sql: true
         show_sql: true
 
-  redis:
-    host: ${SPRING_REDIS_HOST:localhost}
-    port: ${SPRING_REDIS_PORT:6379}
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      zport: ${SPRING_REDIS_PORT:6379}
 
 mybatis:
   configuration:

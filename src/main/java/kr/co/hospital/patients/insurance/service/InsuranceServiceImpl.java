@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.hospital.patients.insurance.dto.InsuranceCreateReqDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceResDTO;
+import kr.co.hospital.patients.insurance.dto.InsuranceTodayItemResDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceUpdateReqDTO;
 import kr.co.hospital.patients.insurance.entity.InsuranceEntity;
 import kr.co.hospital.patients.insurance.exception.InsuranceNotFoundException;
@@ -11,6 +12,8 @@ import kr.co.hospital.patients.insurance.mapper.InsuranceMapper;
 import kr.co.hospital.patients.insurance.mapstruct.InsuranceReqMapStruct;
 import kr.co.hospital.patients.insurance.mapstruct.InsuranceResMapStruct;
 import kr.co.hospital.patients.insurance.repository.InsuranceRepository;
+import kr.co.hospital.patients.patient.entity.PatientEntity;
+import kr.co.hospital.patients.patient.repository.PatientRepository;
 import kr.co.hospital.patients.insurancehistory.entity.InsuranceHistoryEntity;
 import kr.co.hospital.patients.insurancehistory.repository.InsuranceHistoryRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +24,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,11 +37,40 @@ import java.util.List;
 public class InsuranceServiceImpl implements InsuranceService {
 
     private final InsuranceRepository insuranceRepository;
+    private final PatientRepository patientRepository;
     private final InsuranceMapper insuranceMapper;
     private final InsuranceReqMapStruct insuranceReqMapStruct;
     private final InsuranceResMapStruct insuranceResMapStruct;
     private final InsuranceHistoryRepository insuranceHistoryRepository;
     private final ObjectMapper objectMapper;
+
+    @Override
+    public List<InsuranceTodayItemResDTO> findTodayItems() {
+        LocalDateTime start = LocalDate.now().atStartOfDay();
+        LocalDateTime end = LocalDate.now().plusDays(1).atStartOfDay();
+        List<InsuranceEntity> entities = insuranceRepository.findByCreatedAtOrUpdatedAtToday(start, end);
+        Map<Long, InsuranceEntity> latestByPatient = new LinkedHashMap<>();
+        for (InsuranceEntity e : entities) {
+            Long pid = e.getPatientId();
+            if (!latestByPatient.containsKey(pid)) {
+                latestByPatient.put(pid, e);
+            }
+        }
+        return latestByPatient.entrySet().stream()
+                .map(entry -> {
+                    Long patientId = entry.getKey();
+                    InsuranceEntity i = entry.getValue();
+                    LocalDateTime updatedAt = i.getUpdatedAt() != null ? i.getUpdatedAt() : i.getCreatedAt();
+                    PatientEntity p = patientRepository.findById(patientId).orElse(null);
+                    return new InsuranceTodayItemResDTO(
+                            patientId,
+                            p != null ? p.getName() : null,
+                            p != null ? p.getPatientNo() : null,
+                            updatedAt
+                    );
+                })
+                .collect(Collectors.toList());
+    }
 
     @Override
     public List<InsuranceResDTO> findList() {

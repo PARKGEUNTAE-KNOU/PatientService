@@ -2,11 +2,14 @@ package kr.co.hospital.patients.insurance.service;
 
 import kr.co.hospital.patients.insurance.dto.InsuranceCreateReqDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceResDTO;
+import kr.co.hospital.patients.insurance.dto.InsuranceTodayItemResDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceUpdateReqDTO;
 
 import java.util.List;
 
 public interface InsuranceService {
+    List<InsuranceTodayItemResDTO> findTodayItems();
+
     List<InsuranceResDTO> findList();
 
     InsuranceResDTO findDetail(Long id);

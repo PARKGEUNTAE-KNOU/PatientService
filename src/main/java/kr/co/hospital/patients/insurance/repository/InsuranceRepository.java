@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface InsuranceRepository extends JpaRepository<InsuranceEntity, Long> {
@@ -21,5 +22,16 @@ public interface InsuranceRepository extends JpaRepository<InsuranceEntity, Long
     List<InsuranceEntity> findValidByPatientId(
             @Param("patientId") Long patientId,
             @Param("today") LocalDate today
+    );
+
+    @Query("""
+            select i from InsuranceEntity i
+            where (i.createdAt >= :start and i.createdAt < :end)
+               or (i.updatedAt >= :start and i.updatedAt < :end)
+            order by coalesce(i.updatedAt, i.createdAt) desc
+            """)
+    List<InsuranceEntity> findByCreatedAtOrUpdatedAtToday(
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
     );
 }
