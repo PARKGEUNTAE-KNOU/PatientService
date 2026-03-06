@@ -21,7 +21,6 @@
       note,
       status_code,
       is_vip,
-      photo_url,
       created_at,
       updated_at
     FROM patient
@@ -64,7 +63,6 @@
       note,
       status_code,
       is_vip,
-      photo_url,
       created_at,
       updated_at
     FROM patient
@@ -99,7 +97,6 @@
       note,
       status_code,
       is_vip,
-      photo_url,
       created_at,
       updated_at
     FROM patient
@@ -126,7 +123,6 @@
       note,
       status_code,
       is_vip,
-      photo_url,
       created_at,
       updated_at
     FROM patient
@@ -152,7 +148,6 @@
       note,
       status_code,
       is_vip,
-      photo_url,
       created_at,
       updated_at
     FROM patient
@@ -178,7 +173,6 @@
       note,
       status_code,
       is_vip,
-      photo_url,
       created_at,
       updated_at
     FROM patient

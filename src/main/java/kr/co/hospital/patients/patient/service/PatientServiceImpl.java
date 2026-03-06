@@ -1,6 +1,5 @@
 package kr.co.hospital.patients.patient.service;
 
-import kr.co.hospital.patients.common.storage.FileStorageService;
 import kr.co.hospital.patients.code.service.CodeValidationService;
 import kr.co.hospital.patients.patient.dto.CreateReqDTO;
 import kr.co.hospital.patients.patient.dto.PatientIdentifyReqDTO;
@@ -56,11 +55,11 @@ public class PatientServiceImpl implements PatientService {
     private final PatientMapper patientMapper;
     private final PatientReqMapStruct patientReqMapStruct;
     private final PatientResMapStruct patientResMapStruct;
-    private final FileStorageService fileStorageService;
     private final CodeValidationService codeValidationService;
     private final JdbcTemplate jdbcTemplate;
     private static final Pattern NON_DIGIT = Pattern.compile("[^0-9]");
-    private static final String PATIENT_NO_CALL_SQL = "{call SP_NEXT_NO(?, ?)}";
+    private static final String PATIENT_NO_CALL_SQL =
+            "{call SP_NEXT_NO(?, ?)}";
 
     @Override
     public List<PatientResDTO> findList() {
@@ -77,7 +76,20 @@ public class PatientServiceImpl implements PatientService {
         PatientEntity entity = patientRepository.findById(id)
                 .orElseThrow(() -> new PatientNotFoundException(id));
 
-        return patientResMapStruct.toDTO(entity);
+        PatientResDTO dto = patientResMapStruct.toDTO(entity);
+
+        List<kr.co.hospital.patients.family.dto.PatientFamilyResDTO> families = patientFamilyService.findByPatientId(id);
+        if (!families.isEmpty()) {
+            kr.co.hospital.patients.family.dto.PatientFamilyResDTO primary = families.stream()
+                    .filter(f -> Boolean.TRUE.equals(f.getIsPrimary()))
+                    .findFirst()
+                    .orElse(families.get(0));
+            dto.setGuardianName(primary.getFamilyName());
+            dto.setGuardianPhone(primary.getFamilyPhone());
+            dto.setGuardianRelation(primary.getRelation());
+        }
+
+        return dto;
     }
 
     @Override
@@ -92,15 +104,10 @@ public class PatientServiceImpl implements PatientService {
         }
 
         entity.setStatusCode("ACTIVE");
-        entity.setIsVip(Boolean.FALSE);
+        entity.setIsVip(Boolean.TRUE.equals(createreqDTO.getIsVip()));
 
         if (entity.getIsForeigner() == null) {
             entity.setIsForeigner(Boolean.FALSE);
-        }
-
-        if (file != null && !file.isEmpty()) {
-            String photoUrl = fileStorageService.save(file, "patients");
-            entity.setPhotoUrl(photoUrl);
         }
 
         PatientEntity saved = patientRepository.save(entity);
@@ -304,7 +311,6 @@ public class PatientServiceImpl implements PatientService {
         copy.setAddressDetail(src.getAddressDetail());
         copy.setStatusCode(src.getStatusCode());
         copy.setIsVip(src.getIsVip());
-        copy.setPhotoUrl(src.getPhotoUrl());
         copy.setCreatedAt(src.getCreatedAt());
         copy.setUpdatedAt(src.getUpdatedAt());
         copy.setIsForeigner(src.getIsForeigner());

@@ -3,11 +3,13 @@ package kr.co.hospital.patients.patient.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.io.Serializable;
 import java.time.LocalDate;
 
 @Getter
+@Setter
 @AllArgsConstructor
 @Schema(description = "환자 기본정보 조회")
 public class PatientResDTO implements Serializable {
@@ -43,10 +45,15 @@ public class PatientResDTO implements Serializable {
     private String statusCode;
     @Schema(description = "VIP")
     private Boolean isVip;
-    @Schema(description = "환자 사진 URL")
-    private String photoUrl;
     @Schema(description = "등록일")
     private String createdAt;
     @Schema(description = "수정일")
     private String updatedAt;
+
+    @Schema(description = "보호자명 (patient_family에서 조회)")
+    private String guardianName;
+    @Schema(description = "보호자 연락처")
+    private String guardianPhone;
+    @Schema(description = "보호자 관계")
+    private String guardianRelation;
 }

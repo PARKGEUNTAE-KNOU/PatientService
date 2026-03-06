@@ -63,9 +63,6 @@ public class PatientEntity {
     @Column(name = "is_vip", nullable = false)
     private Boolean isVip;
 
-    @Column(name = "photo_url", length = 500)
-    private String photoUrl;
-
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

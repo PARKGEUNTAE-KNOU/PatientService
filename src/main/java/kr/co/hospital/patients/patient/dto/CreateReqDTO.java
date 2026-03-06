@@ -34,6 +34,8 @@ public class CreateReqDTO implements Serializable {
 
     @Schema(description = "외국인 여부")
     private Boolean isForeigner;
+    @Schema(description = "VIP 여부")
+    private Boolean isVip;
     @Schema(description = "알레르기/주의사항 노트")
     private String note;
 

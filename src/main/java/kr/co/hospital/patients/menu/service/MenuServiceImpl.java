@@ -1,15 +1,13 @@
 package kr.co.hospital.patients.menu.service;
 
+import kr.co.hospital.patients.menu.dto.MenuFlatDto;
 import kr.co.hospital.patients.menu.dto.MenuTreeRes;
-import kr.co.hospital.patients.menu.entity.MenuEntity;
-import kr.co.hospital.patients.menu.repository.MenuRepository;
+import kr.co.hospital.patients.menu.mapper.MenuMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,55 +17,43 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class MenuServiceImpl implements MenuService {
 
-    private final MenuRepository menuRepository;
+    private final MenuMapper menuMapper;
 
     @Override
     public List<MenuTreeRes> getMenus() {
-        List<MenuEntity> entities = menuRepository.findAllByIsActiveTrue();
-        return buildTree(entities);
+        List<MenuFlatDto> flatList = menuMapper.findHierarchy();
+        return buildTreeFromFlat(flatList);
     }
 
-    private List<MenuTreeRes> buildTree(List<MenuEntity> entities) {
+    private List<MenuTreeRes> buildTreeFromFlat(List<MenuFlatDto> flatList) {
         Map<Long, MenuTreeRes> nodeMap = new LinkedHashMap<>();
-        Map<Long, Long> parentMap = new HashMap<>();
         List<MenuTreeRes> roots = new ArrayList<>();
 
-        for (MenuEntity e : entities) {
-            if (e == null) {
-                continue;
-            }
+        for (MenuFlatDto dto : flatList) {
+            if (dto == null) continue;
+
             MenuTreeRes node = new MenuTreeRes();
-            node.setId(e.getId());
-            node.setCode(e.getCode());
-            node.setName(e.getName());
-            node.setPath(e.getPath());
-            node.setIcon(e.getIcon());
-            node.setSortOrder(e.getSortOrder());
-            nodeMap.put(e.getId(), node);
-            parentMap.put(e.getId(), e.getParentId());
-        }
+            node.setId(dto.getId());
+            node.setCode(dto.getCode());
+            node.setName(dto.getName());
+            node.setPath(dto.getPath());
+            node.setIcon(dto.getIcon());
+            node.setSortOrder(dto.getSortOrder());
+            nodeMap.put(dto.getId(), node);
 
-        for (Map.Entry<Long, MenuTreeRes> entry : nodeMap.entrySet()) {
-            Long id = entry.getKey();
-            MenuTreeRes node = entry.getValue();
-            Long parentId = parentMap.get(id);
-
-            if (parentId == null) {
+            if (dto.getParentId() == null) {
                 roots.add(node);
-                continue;
+            } else {
+                MenuTreeRes parent = nodeMap.get(dto.getParentId());
+                if (parent != null) {
+                    parent.getChildren().add(node);
+                } else {
+                    roots.add(node);
+                }
             }
-
-            MenuTreeRes parent = nodeMap.get(parentId);
-            if (parent == null) {
-                roots.add(node);
-                continue;
-            }
-
-            parent.getChildren().add(node);
         }
 
         pruneEmptyGroups(roots);
-        sortRecursively(roots);
         return roots;
     }
 
@@ -82,17 +68,5 @@ public class MenuServiceImpl implements MenuService {
             boolean hasPath = node.getPath() != null && !node.getPath().isBlank();
             return !hasChildren && !hasPath;
         });
-    }
-
-    private void sortRecursively(List<MenuTreeRes> nodes) {
-        nodes.sort(Comparator
-                .comparing(MenuTreeRes::getSortOrder, Comparator.nullsLast(Integer::compareTo))
-                .thenComparing(MenuTreeRes::getId));
-
-        for (MenuTreeRes node : nodes) {
-            if (node.getChildren() != null && !node.getChildren().isEmpty()) {
-                sortRecursively(node.getChildren());
-            }
-        }
     }
 }
