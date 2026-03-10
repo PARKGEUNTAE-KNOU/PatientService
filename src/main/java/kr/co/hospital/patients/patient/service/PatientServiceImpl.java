@@ -1,26 +1,14 @@
 package kr.co.hospital.patients.patient.service;
 
 import kr.co.hospital.patients.code.service.CodeValidationService;
-import kr.co.hospital.patients.patient.dto.CreateReqDTO;
-import kr.co.hospital.patients.patient.dto.PatientIdentifyReqDTO;
-import kr.co.hospital.patients.patient.dto.PatientIdentifyResDTO;
-import kr.co.hospital.patients.patient.dto.PatientResDTO;
-import kr.co.hospital.patients.patient.dto.StatusChangeReqDTO;
-import kr.co.hospital.patients.patient.dto.UpdateReqDTO;
+import kr.co.hospital.patients.patient.dto.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import kr.co.hospital.patients.infohistory.entity.PatientInfoHistoryEntity;
-import kr.co.hospital.patients.infohistory.repository.PatientInfoHistoryRepository;
-import kr.co.hospital.patients.patient.entity.PatientEntity;
-import kr.co.hospital.patients.patient.exception.PatientNotFoundException;
-import kr.co.hospital.patients.patient.mapper.PatientMapper;
-import kr.co.hospital.patients.patient.mapstruct.PatientReqMapStruct;
-import kr.co.hospital.patients.patient.mapstruct.PatientResMapStruct;
-import kr.co.hospital.patients.family.dto.PatientFamilyCreateReqDTO;
-import kr.co.hospital.patients.family.service.PatientFamilyService;
-import kr.co.hospital.patients.patient.repository.PatientRepository;
-import kr.co.hospital.patients.statushistory.entity.PatientStatusHistoryEntity;
-import kr.co.hospital.patients.statushistory.repository.PatientStatusHistoryRepository;
+import kr.co.hospital.patients.patient.entity.*;
+import kr.co.hospital.patients.patient.exception.*;
+import kr.co.hospital.patients.patient.mapper.*;
+import kr.co.hospital.patients.patient.mapstruct.*;
+import kr.co.hospital.patients.patient.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -46,15 +34,32 @@ import java.util.regex.Pattern;
 @Slf4j
 public class PatientServiceImpl implements PatientService {
     private static final String GROUP_PATIENT_STATUS = "PATIENT_STATUS";
+    private static final String GROUP_PATIENT_FLAG = "PATIENT_FLAG";
+    private static final String GROUP_PATIENT_RESTRICTION = "PATIENT_RESTRICTION";
 
     private final PatientRepository patientRepository;
-    private final PatientFamilyService patientFamilyService;
-    private final PatientStatusHistoryRepository patientStatusHistoryRepository;
-    private final PatientInfoHistoryRepository patientInfoHistoryRepository;
+    private final FamilyRepository familyRepository;
+    private final StatusHistoryRepository statusHistoryRepository;
+    private final InfoHistoryRepository infoHistoryRepository;
+    private final FlagRepository flagRepository;
+    private final MemoRepository memoRepository;
+    private final RestrictionRepository restrictionRepository;
     private final ObjectMapper objectMapper;
     private final PatientMapper patientMapper;
+    private final FlagMapper flagMapper;
+    private final MemoMapper memoMapper;
+    private final RestrictionMapper restrictionMapper;
+    private final StatusHistoryMapper statusHistoryMapper;
     private final PatientReqMapStruct patientReqMapStruct;
     private final PatientResMapStruct patientResMapStruct;
+    private final FlagReqMapStruct flagReqMapStruct;
+    private final FlagResMapStruct flagResMapStruct;
+    private final MemoReqMapStruct memoReqMapStruct;
+    private final MemoResMapStruct memoResMapStruct;
+    private final RestrictionReqMapStruct restrictionReqMapStruct;
+    private final RestrictionResMapStruct restrictionResMapStruct;
+    private final StatusHistoryReqMapStruct statusHistoryReqMapStruct;
+    private final StatusHistoryResMapStruct statusHistoryResMapStruct;
     private final CodeValidationService codeValidationService;
     private final JdbcTemplate jdbcTemplate;
     private static final Pattern NON_DIGIT = Pattern.compile("[^0-9]");
@@ -78,9 +83,9 @@ public class PatientServiceImpl implements PatientService {
 
         PatientResDTO dto = patientResMapStruct.toDTO(entity);
 
-        List<kr.co.hospital.patients.family.dto.PatientFamilyResDTO> families = patientFamilyService.findByPatientId(id);
+        List<FamilyResDTO> families = findByPatientId(id);
         if (!families.isEmpty()) {
-            kr.co.hospital.patients.family.dto.PatientFamilyResDTO primary = families.stream()
+            FamilyResDTO primary = families.stream()
                     .filter(f -> Boolean.TRUE.equals(f.getIsPrimary()))
                     .findFirst()
                     .orElse(families.get(0));
@@ -115,7 +120,7 @@ public class PatientServiceImpl implements PatientService {
         logStatusHistory(saved.getPatientId(), "NEW", "ACTIVE", "Created", null);
 
         if (createreqDTO.getFamilies() != null && !createreqDTO.getFamilies().isEmpty()) {
-            patientFamilyService.createForPatient(saved.getPatientId(), createreqDTO.getFamilies());
+            createForPatient(saved.getPatientId(), createreqDTO.getFamilies());
         }
 
         return patientResMapStruct.toDTO(saved);
@@ -323,13 +328,13 @@ public class PatientServiceImpl implements PatientService {
         if (base == null) {
             return;
         }
-        PatientInfoHistoryEntity history = new PatientInfoHistoryEntity();
+        InfoHistoryEntity history = new InfoHistoryEntity();
         history.setPatientId(base.getPatientId());
         history.setChangeType(changeType);
         history.setBeforeData(toJson(before));
         history.setAfterData(toJson(after));
         history.setChangedBy(changedBy);
-        patientInfoHistoryRepository.save(history);
+        infoHistoryRepository.save(history);
     }
 
     private String toJson(PatientEntity entity) {
@@ -348,13 +353,13 @@ public class PatientServiceImpl implements PatientService {
             String reason,
             String changedBy
     ) {
-        PatientStatusHistoryEntity history = new PatientStatusHistoryEntity();
+        StatusHistoryEntity history = new StatusHistoryEntity();
         history.setPatientId(patientId);
         history.setFromStatus(fromStatus);
         history.setToStatus(toStatus);
         history.setReason(reason);
         history.setChangedBy(changedBy);
-        patientStatusHistoryRepository.save(history);
+        statusHistoryRepository.save(history);
     }
 
     private String genPatientNo() {
@@ -398,6 +403,232 @@ public class PatientServiceImpl implements PatientService {
             matchLevelById.put(id, level);
             patientById.put(id, patientResMapStruct.toDTO(entity));
         }
+    }
+
+    
+    @Override
+    @Transactional
+    public void deleteByPatientId(Long patientId) {
+        familyRepository.findAllByPatientIdOrderBySortOrderAsc(patientId).forEach(familyRepository::delete);
+    }
+    @Override
+    public List<FamilyResDTO> findByPatientId(Long patientId) {
+        return familyRepository.findAllByPatientIdOrderBySortOrderAsc(patientId).stream().map(this::familyToDTO).toList();
+    }
+    @Override
+    @Transactional
+    public List<FamilyResDTO> createForPatient(Long patientId, List<FamilyCreateReqDTO> families) {
+        if (families == null || families.isEmpty()) return List.of();
+        List<FamilyResDTO> result = new java.util.ArrayList<>();
+        int order = 0;
+        for (FamilyCreateReqDTO dto : families) {
+            FamilyEntity entity = new FamilyEntity();
+            entity.setPatientId(patientId);
+            entity.setRelation(dto.getRelation() != null ? dto.getRelation().trim() : "");
+            entity.setFamilyName(dto.getFamilyName() != null ? dto.getFamilyName().trim() : "");
+            entity.setFamilyPhone(dto.getFamilyPhone() != null && !dto.getFamilyPhone().isBlank() ? dto.getFamilyPhone().trim() : null);
+            entity.setBirthDate(dto.getBirthDate());
+            entity.setIsPrimary(Boolean.TRUE.equals(dto.getIsPrimary()));
+            entity.setSortOrder(++order);
+            result.add(familyToDTO(familyRepository.save(entity)));
+        }
+        return result;
+    }
+    private FamilyResDTO familyToDTO(FamilyEntity e) {
+        return new FamilyResDTO(e.getFamilyId(), e.getPatientId(), e.getRelation(), e.getFamilyName(), e.getFamilyPhone(), e.getBirthDate(), e.getIsPrimary(), e.getSortOrder());
+    }
+
+    @Override
+    public List<FlagResDTO> findFlagList() {
+        return flagResMapStruct.toDTOList(flagRepository.findAll());
+    }
+
+    @Override
+    @Cacheable(value = "PATIENT_FLAG", key = "#id")
+    public FlagResDTO findFlagDetail(Long id) {
+        FlagEntity entity = flagRepository.findById(id).orElseThrow(() -> new FlagNotFoundException(id));
+        return flagResMapStruct.toDTO(entity);
+    }
+
+    @Override
+    @Transactional
+    public FlagResDTO registerFlag(FlagCreateReqDTO createReqDTO) {
+        codeValidationService.validateActiveCode(GROUP_PATIENT_FLAG, createReqDTO.getFlagType(), "flagType");
+        FlagEntity entity = flagReqMapStruct.toEntity(createReqDTO);
+        if (entity.getActiveYn() == null) entity.setActiveYn(Boolean.TRUE);
+        return flagResMapStruct.toDTO(flagRepository.save(entity));
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_FLAG", key = "#id")
+    public FlagResDTO modifyFlag(Long id, FlagUpdateReqDTO updateReqDTO) {
+        FlagEntity saved = flagRepository.findById(id).orElseThrow(() -> new FlagNotFoundException(id));
+        if (updateReqDTO.getFlagType() != null) {
+            codeValidationService.validateActiveCode(GROUP_PATIENT_FLAG, updateReqDTO.getFlagType(), "flagType");
+            saved.setFlagType(updateReqDTO.getFlagType());
+        }
+        if (updateReqDTO.getActiveYn() != null) saved.setActiveYn(updateReqDTO.getActiveYn());
+        if (updateReqDTO.getNote() != null) saved.setNote(updateReqDTO.getNote());
+        return flagResMapStruct.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_FLAG", key = "#id")
+    public void removeFlag(Long id) {
+        if (!flagRepository.existsById(id)) throw new FlagNotFoundException(id);
+        flagRepository.deleteById(id);
+    }
+
+    @Override
+    public List<FlagResDTO> searchFlags(String type, String keyword) {
+        if (keyword == null || keyword.isBlank()) throw new IllegalArgumentException("keyword is required");
+        return flagResMapStruct.toDTOList(flagMapper.search(type, keyword.trim()));
+    }
+
+    @Override
+    public List<MemoResDTO> findMemoList() {
+        return memoResMapStruct.toDTOList(memoRepository.findAll());
+    }
+
+    @Override
+    @Cacheable(value = "PATIENT_MEMO", key = "#id")
+    public MemoResDTO findMemoDetail(Long id) {
+        MemoEntity entity = memoRepository.findById(id).orElseThrow(() -> new MemoNotFoundException(id));
+        return memoResMapStruct.toDTO(entity);
+    }
+
+    @Override
+    @Transactional
+    public MemoResDTO registerMemo(MemoCreateReqDTO createReqDTO) {
+        MemoEntity entity = memoReqMapStruct.toEntity(createReqDTO);
+        return memoResMapStruct.toDTO(memoRepository.save(entity));
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_MEMO", key = "#id")
+    public MemoResDTO modifyMemo(Long id, MemoUpdateReqDTO updateReqDTO) {
+        MemoEntity saved = memoRepository.findById(id).orElseThrow(() -> new MemoNotFoundException(id));
+        if (updateReqDTO.getMemo() != null) saved.setMemo(updateReqDTO.getMemo());
+        return memoResMapStruct.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_MEMO", key = "#id")
+    public void removeMemo(Long id) {
+        if (!memoRepository.existsById(id)) throw new MemoNotFoundException(id);
+        memoRepository.deleteById(id);
+    }
+
+    @Override
+    public List<MemoResDTO> searchMemos(String type, String keyword) {
+        if (keyword == null || keyword.isBlank()) throw new IllegalArgumentException("keyword is required");
+        return memoResMapStruct.toDTOList(memoMapper.search(type, keyword.trim()));
+    }
+
+    @Override
+    public List<RestrictionResDTO> findRestrictionList() {
+        return restrictionResMapStruct.toDTOList(restrictionRepository.findAll());
+    }
+
+    @Override
+    @Cacheable(value = "PATIENT_RESTRICTION", key = "#id")
+    public RestrictionResDTO findRestrictionDetail(Long id) {
+        RestrictionEntity entity = restrictionRepository.findById(id).orElseThrow(() -> new RestrictionNotFoundException(id));
+        return restrictionResMapStruct.toDTO(entity);
+    }
+
+    @Override
+    @Transactional
+    public RestrictionResDTO registerRestriction(RestrictionCreateReqDTO createReqDTO) {
+        codeValidationService.validateActiveCode(GROUP_PATIENT_RESTRICTION, createReqDTO.getRestrictionType(), "restrictionType");
+        RestrictionEntity entity = restrictionReqMapStruct.toEntity(createReqDTO);
+        if (entity.getActiveYn() == null) entity.setActiveYn(Boolean.TRUE);
+        return restrictionResMapStruct.toDTO(restrictionRepository.save(entity));
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_RESTRICTION", key = "#id")
+    public RestrictionResDTO modifyRestriction(Long id, RestrictionUpdateReqDTO updateReqDTO) {
+        RestrictionEntity saved = restrictionRepository.findById(id).orElseThrow(() -> new RestrictionNotFoundException(id));
+        if (updateReqDTO.getRestrictionType() != null) {
+            codeValidationService.validateActiveCode(GROUP_PATIENT_RESTRICTION, updateReqDTO.getRestrictionType(), "restrictionType");
+            saved.setRestrictionType(updateReqDTO.getRestrictionType());
+        }
+        if (updateReqDTO.getActiveYn() != null) saved.setActiveYn(updateReqDTO.getActiveYn());
+        if (updateReqDTO.getReason() != null) saved.setReason(updateReqDTO.getReason());
+        if (updateReqDTO.getEndAt() != null) saved.setEndAt(updateReqDTO.getEndAt());
+        return restrictionResMapStruct.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_RESTRICTION", key = "#id")
+    public void removeRestriction(Long id) {
+        if (!restrictionRepository.existsById(id)) throw new RestrictionNotFoundException(id);
+        restrictionRepository.deleteById(id);
+    }
+
+    @Override
+    public List<RestrictionResDTO> searchRestrictions(String type, String keyword) {
+        if (keyword == null || keyword.isBlank()) throw new IllegalArgumentException("keyword is required");
+        return restrictionResMapStruct.toDTOList(restrictionMapper.search(type, keyword.trim()));
+    }
+
+    @Override
+    public List<StatusHistoryResDTO> findStatusHistoryList() {
+        return statusHistoryResMapStruct.toDTOList(statusHistoryRepository.findAll());
+    }
+
+    @Override
+    @Cacheable(value = "PATIENT_STATUS_HISTORY", key = "#id")
+    public StatusHistoryResDTO findStatusHistoryDetail(Long id) {
+        StatusHistoryEntity entity = statusHistoryRepository.findById(id).orElseThrow(() -> new StatusHistoryNotFoundException(id));
+        return statusHistoryResMapStruct.toDTO(entity);
+    }
+
+    @Override
+    @Transactional
+    public StatusHistoryResDTO registerStatusHistory(StatusHistoryCreateReqDTO createReqDTO) {
+        StatusHistoryEntity entity = statusHistoryReqMapStruct.toEntity(createReqDTO);
+        return statusHistoryResMapStruct.toDTO(statusHistoryRepository.save(entity));
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_STATUS_HISTORY", key = "#id")
+    public StatusHistoryResDTO modifyStatusHistory(Long id, StatusHistoryUpdateReqDTO updateReqDTO) {
+        StatusHistoryEntity saved = statusHistoryRepository.findById(id).orElseThrow(() -> new StatusHistoryNotFoundException(id));
+        if (updateReqDTO.getFromStatus() != null) saved.setFromStatus(updateReqDTO.getFromStatus());
+        if (updateReqDTO.getToStatus() != null) saved.setToStatus(updateReqDTO.getToStatus());
+        if (updateReqDTO.getReason() != null) saved.setReason(updateReqDTO.getReason());
+        if (updateReqDTO.getChangedBy() != null) saved.setChangedBy(updateReqDTO.getChangedBy());
+        return statusHistoryResMapStruct.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "PATIENT_STATUS_HISTORY", key = "#id")
+    public void removeStatusHistory(Long id) {
+        if (!statusHistoryRepository.existsById(id)) throw new StatusHistoryNotFoundException(id);
+        statusHistoryRepository.deleteById(id);
+    }
+
+    @Override
+    public List<StatusHistoryResDTO> searchStatusHistories(String type, String keyword) {
+        if (keyword == null || keyword.isBlank()) throw new IllegalArgumentException("keyword is required");
+        return statusHistoryResMapStruct.toDTOList(statusHistoryMapper.search(type, keyword.trim()));
+    }
+
+    @Override
+    public List<InfoHistoryResDTO> findInfoHistoryByPatientId(Long patientId) {
+        return infoHistoryRepository.findByPatientIdOrderByChangedAtDesc(patientId).stream()
+                .map(e -> new InfoHistoryResDTO(e.getHistoryId(), e.getPatientId(), e.getChangeType(), e.getBeforeData(), e.getAfterData(), e.getChangedBy(), e.getChangedAt()))
+                .toList();
     }
 
     private String trimToNull(String value) {

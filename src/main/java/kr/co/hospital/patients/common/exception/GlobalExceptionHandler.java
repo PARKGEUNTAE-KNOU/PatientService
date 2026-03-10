@@ -15,7 +15,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleException(Exception ex) {
         log.error("Unhandled Exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiResponse<>(false, "시스템 오류가 발생했습니다.", null));
+                .body(new ApiResponse<>(false, "??? ?? ??? ??????.", null));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

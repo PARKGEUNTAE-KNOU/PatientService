@@ -25,7 +25,7 @@ public class InsuranceController {
 
     private final InsuranceService service;
 
-    @Operation(summary = "Today's insurances", description = "오늘 등록·수정된 보험 건 목록")
+    @Operation(summary = "Today's insurances", description = "오늘 날짜 보험 등록/수정 내역")
     @GetMapping("/today")
     public ResponseEntity<ApiResponse<List<InsuranceTodayItemResDTO>>> findToday() {
         log.info("Controller: GET /api/insurances/today");

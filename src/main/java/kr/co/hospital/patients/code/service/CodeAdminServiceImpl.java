@@ -175,13 +175,13 @@ public class CodeAdminServiceImpl implements CodeAdminService {
 
     private void validateGroupEditable(CodeGroupEntity group) {
         if (!Boolean.TRUE.equals(group.getEditableYn())) {
-            throw new IllegalArgumentException("수정 불가 그룹입니다. groupCode=" + group.getGroupCode());
+            throw new IllegalArgumentException("수정 불가 코드그룹입니다. groupCode=" + group.getGroupCode());
         }
     }
 
     private void validateGroupActive(CodeGroupEntity group) {
         if (!Boolean.TRUE.equals(group.getIsActive())) {
-            throw new IllegalArgumentException("비활성화 상태입니다. groupCode=" + group.getGroupCode());
+            throw new IllegalArgumentException("활성상태가 아닌 코드그룹입니다. groupCode=" + group.getGroupCode());
         }
     }
 

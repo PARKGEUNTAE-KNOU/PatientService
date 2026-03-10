@@ -23,7 +23,7 @@ public class ConsentStandaloneController {
 
     private final ConsentService service;
 
-    @Operation(summary = "Today's consents", description = "오늘 등록·수정된 동의서 건 목록")
+    @Operation(summary = "Today's consents", description = "?? ??? ??? ??/?? ??")
     @GetMapping("/today")
     public ResponseEntity<ApiResponse<List<ConsentTodayItemResDTO>>> findToday() {
         log.info("Controller: GET /api/consents/today");

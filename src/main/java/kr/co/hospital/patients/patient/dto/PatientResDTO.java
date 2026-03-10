@@ -11,49 +11,49 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @AllArgsConstructor
-@Schema(description = "환자 기본정보 조회")
+@Schema(description = "?? ?? ??")
 public class PatientResDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "환자 ID")
+    @Schema(description = "?? ID")
     private Long patientId;
-    @Schema(description = "환자 번호")
+    @Schema(description = "?? ??")
     private String patientNo;
-    @Schema(description = "환자 이름")
+    @Schema(description = "?? ??")
     private String name;
-    @Schema(description = "이메일")
+    @Schema(description = "???")
     private String email;
-    @Schema(description = "연락처")
+    @Schema(description = "???")
     private String phone;
-    @Schema(description = "성별")
+    @Schema(description = "??")
     private String gender;
-    @Schema(description = "생년월일")
+    @Schema(description = "????")
     private LocalDate birthDate;
-    @Schema(description = "주민등록번호(외국인등록번호) 13자리")
+    @Schema(description = "??????(??????? 13??)")
     private String rrn;
-    @Schema(description = "주소")
+    @Schema(description = "??")
     private String address;
-    @Schema(description = "상세주소")
+    @Schema(description = "????")
     private String addressDetail;
 
-    @Schema(description = "외국인 여부")
+    @Schema(description = "?????")
     private Boolean isForeigner;
-    @Schema(description = "알레르기/주의사항 노트")
+    @Schema(description = "????/???? ??")
     private String note;
 
-    @Schema(description = "상태코드")
+    @Schema(description = "????")
     private String statusCode;
     @Schema(description = "VIP")
     private Boolean isVip;
-    @Schema(description = "등록일")
+    @Schema(description = "????")
     private String createdAt;
-    @Schema(description = "수정일")
+    @Schema(description = "????")
     private String updatedAt;
 
-    @Schema(description = "보호자명 (patient_family에서 조회)")
+    @Schema(description = "??? ?? (patient_family?? ??)")
     private String guardianName;
-    @Schema(description = "보호자 연락처")
+    @Schema(description = "??? ???")
     private String guardianPhone;
-    @Schema(description = "보호자 관계")
+    @Schema(description = "??? ??")
     private String guardianRelation;
 }

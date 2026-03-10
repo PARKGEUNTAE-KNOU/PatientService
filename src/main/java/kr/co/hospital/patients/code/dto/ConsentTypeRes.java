@@ -6,16 +6,16 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@Schema(description = "동의서 유형 응답")
+@Schema(description = "??? ?? ??")
 public class ConsentTypeRes {
     @Schema(description = "ID")
     private Long id;
-    @Schema(description = "코드")
+    @Schema(description = "??")
     private String code;
-    @Schema(description = "표시명")
+    @Schema(description = "???")
     private String name;
-    @Schema(description = "정렬순서")
+    @Schema(description = "????")
     private Integer sortOrder;
-    @Schema(description = "활성여부")
+    @Schema(description = "????")
     private Boolean isActive;
 }

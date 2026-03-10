@@ -14,7 +14,7 @@ public class ApiResponse<T> {
     private T result;
 
     public static <T> ApiResponse<T> success(T result) {
-        return new ApiResponse<>(true, "성공", result);
+        return new ApiResponse<>(true, "OK", result);
     }
 
     public static <T> ApiResponse<T> success(String message, T result) {

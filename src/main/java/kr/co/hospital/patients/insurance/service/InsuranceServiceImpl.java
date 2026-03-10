@@ -208,7 +208,7 @@ public class InsuranceServiceImpl implements InsuranceService {
         try {
             return objectMapper.writeValueAsString(entity);
         } catch (JsonProcessingException e) {
-            log.warn("보험 이력 JSON 직렬화 실패", e);
+            log.warn("보험 엔티티 JSON 직렬화 실패", e);
             return null;
         }
     }

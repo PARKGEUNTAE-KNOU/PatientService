@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** 계층형 쿼리 결과용 flat DTO */
+/** 계층??쿼리 결과??flat DTO */
 @Getter
 @Setter
 @NoArgsConstructor
