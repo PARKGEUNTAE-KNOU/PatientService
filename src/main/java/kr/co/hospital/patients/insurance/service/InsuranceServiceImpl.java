@@ -6,6 +6,7 @@ import kr.co.hospital.patients.insurance.dto.InsuranceCreateReqDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceResDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceTodayItemResDTO;
 import kr.co.hospital.patients.insurance.dto.InsuranceUpdateReqDTO;
+import kr.co.hospital.patients.insurancehistory.dto.InsuranceHistoryResDTO;
 import kr.co.hospital.patients.insurance.entity.InsuranceEntity;
 import kr.co.hospital.patients.insurance.exception.InsuranceNotFoundException;
 import kr.co.hospital.patients.insurance.mapper.InsuranceMapper;
@@ -98,6 +99,29 @@ public class InsuranceServiceImpl implements InsuranceService {
             return null;
         }
         return insuranceResMapStruct.toDTO(list.get(0));
+    }
+
+    @Override
+    public List<InsuranceHistoryResDTO> findHistoryByPatientId(Long patientId) {
+        log.info("Service: insurance history list, patientId={}", patientId);
+        return insuranceHistoryRepository
+                .findByPatientIdOrderByChangedAtDesc(patientId)
+                .stream()
+                .map(this::toHistoryDTO)
+                .collect(Collectors.toList());
+    }
+
+    private InsuranceHistoryResDTO toHistoryDTO(InsuranceHistoryEntity entity) {
+        return new InsuranceHistoryResDTO(
+                entity.getHistoryId(),
+                entity.getInsuranceId(),
+                entity.getPatientId(),
+                entity.getChangeType(),
+                entity.getBeforeData(),
+                entity.getAfterData(),
+                entity.getChangedBy(),
+                entity.getChangedAt()
+        );
     }
 
     @Override

@@ -1,8 +1,8 @@
-package kr.co.hospital.patients.insurancehistory.controller;
+package kr.co.hospital.patients.insurance.controller;
 
 import kr.co.hospital.patients.common.response.ApiResponse;
+import kr.co.hospital.patients.insurance.service.InsuranceService;
 import kr.co.hospital.patients.insurancehistory.dto.InsuranceHistoryResDTO;
-import kr.co.hospital.patients.insurancehistory.service.InsuranceHistoryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -19,14 +19,14 @@ import java.util.List;
 @Slf4j
 public class InsuranceHistoryController {
 
-    private final InsuranceHistoryService insuranceHistoryService;
+    private final InsuranceService insuranceService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<InsuranceHistoryResDTO>>> findByPatient(
             @RequestParam Long patientId
     ) {
         log.info("Controller: GET /api/insurances/history?patientId={}", patientId);
-        List<InsuranceHistoryResDTO> list = insuranceHistoryService.findByPatientId(patientId);
+        List<InsuranceHistoryResDTO> list = insuranceService.findHistoryByPatientId(patientId);
         return ResponseEntity.ok(new ApiResponse<>(true, "OK", list));
     }
 }
