@@ -111,6 +111,9 @@ public class ConsentServiceImpl implements ConsentService {
         entity.setPatientId(patientId);
         entity.setActiveYn(Boolean.TRUE);
         entity.setAgreedAt(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        entity.setCreatedAt(now);
+        entity.setUpdatedAt(now);
 
         if (file != null && !file.isEmpty()) {
             String fileUrl = fileStorageService.save(file, "consent");
@@ -152,6 +155,7 @@ public class ConsentServiceImpl implements ConsentService {
             String fileUrl = fileStorageService.save(file, "consent");
             saved.setFileUrl(fileUrl);
         }
+        saved.setUpdatedAt(LocalDateTime.now());
 
         if (wasActive && Boolean.FALSE.equals(saved.getActiveYn())) {
             logWithdrawHistory(saved, saved.getWithdrawnAt());
