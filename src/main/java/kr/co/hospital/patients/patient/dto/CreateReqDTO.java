@@ -11,34 +11,34 @@ import java.util.List;
 
 @Getter
 @AllArgsConstructor
-@Schema(description = "?? ?? ??")
+@Schema(description = "환자 기본정보 등록")
 public class CreateReqDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "?? ??")
+    @Schema(description = "환자 이름")
     private String name;
-    @Schema(description = "???")
+    @Schema(description = "이메일")
     private String email;
-    @Schema(description = "???")
+    @Schema(description = "연락처")
     private String phone;
-    @Schema(description = "??")
+    @Schema(description = "성별")
     private String gender;
-    @Schema(description = "????")
+    @Schema(description = "생년월일")
     private LocalDate birthDate;
-    @Schema(description = "??????(??????? 13??)")
+    @Schema(description = "주민등록번호(외국인등록번호) 13자리")
     private String rrn;
-    @Schema(description = "??")
+    @Schema(description = "주소")
     private String address;
-    @Schema(description = "????")
+    @Schema(description = "상세주소")
     private String addressDetail;
 
-    @Schema(description = "?????")
+    @Schema(description = "외국인 여부")
     private Boolean isForeigner;
-    @Schema(description = "VIP ??")
+    @Schema(description = "VIP 여부")
     private Boolean isVip;
-    @Schema(description = "????/???? ??")
+    @Schema(description = "알레르기/주의사항 노트")
     private String note;
 
-    @Schema(description = "??? ??")
+    @Schema(description = "가족 목록")
     private List<FamilyCreateReqDTO> families;
 }

@@ -17,7 +17,7 @@ public class CodeValidationService {
     public void validateActiveCode(String groupCode, String code, String fieldName) {
         boolean groupActive = codeGroupRepository.countByGroupCodeAndIsActiveTrue(groupCode) > 0;
         if (!groupActive) {
-            throw new IllegalArgumentException("????? ????? ????. " + groupCode);
+            throw new IllegalArgumentException("코드그룹이 비활성화 상태입니다. " + groupCode);
         }
 
         if (code == null || code.isBlank()) {
@@ -25,7 +25,7 @@ public class CodeValidationService {
         }
         boolean exists = codeRepository.countByGroupCodeAndCodeAndIsActiveTrue(groupCode, code) > 0;
         if (!exists) {
-            throw new IllegalArgumentException("????? ?? ?????. " + fieldName + "=" + code);
+            throw new IllegalArgumentException("비활성 또는 존재하지 않는 코드입니다. " + fieldName + "=" + code);
         }
     }
 }

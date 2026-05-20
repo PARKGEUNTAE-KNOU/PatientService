@@ -6,12 +6,12 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@Schema(description = "?? ?? ?? ??")
+@Schema(description = "환자 자동 식별 요청")
 public class PatientIdentifyReqDTO {
-    @Schema(description = "?? ??")
+    @Schema(description = "환자명")
     private String name;
-    @Schema(description = "????(YYYY-MM-DD)")
+    @Schema(description = "생년월일(YYYY-MM-DD)")
     private String birthDate;
-    @Schema(description = "???")
+    @Schema(description = "연락처")
     private String phone;
 }

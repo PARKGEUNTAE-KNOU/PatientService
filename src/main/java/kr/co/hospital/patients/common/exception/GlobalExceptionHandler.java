@@ -1,6 +1,6 @@
 package kr.co.hospital.patients.common.exception;
 
-import kr.co.hospital.patients.common.response.ApiResponse;
+import com.hms.util.api.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +15,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleException(Exception ex) {
         log.error("Unhandled Exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiResponse<>(false, "??? ?? ??? ??????.", null));
+                .body(new ApiResponse<>(false, "시스템 오류가 발생했습니다.", null));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

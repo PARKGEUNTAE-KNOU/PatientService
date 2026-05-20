@@ -24,7 +24,7 @@ public class MinioFileStorageService implements FileStorageService {
     public String save(MultipartFile file, String category) {
         try {
             if (file == null || file.isEmpty()) {
-                throw new IllegalArgumentException("??? null? ? ????.");
+                throw new IllegalArgumentException("업로드할 파일이 비어있습니다.");
             }
             if (!StringUtils.hasText(category)) category = "misc";
 
@@ -54,11 +54,11 @@ public class MinioFileStorageService implements FileStorageService {
                             .build()
             );
 
-            // DB? ??? object key (?: "consent/abcd1234.pdf")
+            // DB에 저장할 object key (예: "consent/abcd1234.pdf")
             return objectName;
 
         } catch (Exception e) {
-            throw new RuntimeException("MinIO ?? ?? ??", e);
+            throw new RuntimeException("MinIO 파일 업로드 실패", e);
         }
     }
 }

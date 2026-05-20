@@ -24,9 +24,9 @@ public class LoggerAspect {
         else if (name.indexOf("Mapper") > -1) {
             type = "Mapper  \t\t:  ";
         }
-        log.info(type + name + "." + joinPoint.getSignature().getName() + "??");
+        log.info(type + name + "." + joinPoint.getSignature().getName() + "시작");
         Object obj = joinPoint.proceed();
-        log.info(type + name + "." + joinPoint.getSignature().getName() + "??");
+        log.info(type + name + "." + joinPoint.getSignature().getName() + "종료");
         return obj;
     }
 }

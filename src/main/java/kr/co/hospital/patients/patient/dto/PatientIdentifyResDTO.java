@@ -6,10 +6,10 @@ import lombok.Getter;
 
 @Getter
 @AllArgsConstructor
-@Schema(description = "?? ?? ?? ??")
+@Schema(description = "환자 자동 식별 응답")
 public class PatientIdentifyResDTO {
-    @Schema(description = "?? ??(STRONG, MEDIUM, WEAK)")
+    @Schema(description = "매치 레벨(STRONG, MEDIUM, WEAK)")
     private String matchLevel;
-    @Schema(description = "?? ??")
+    @Schema(description = "환자 정보")
     private PatientResDTO patient;
 }

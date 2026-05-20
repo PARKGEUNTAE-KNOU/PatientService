@@ -8,16 +8,16 @@ import java.time.LocalDateTime;
 
 @Getter
 @AllArgsConstructor
-@Schema(description = "??? ?? ??")
+@Schema(description = "동의서 최신 상태")
 public class ConsentLatestResDTO {
-    @Schema(description = "???ID")
+    @Schema(description = "동의서 ID")
     private Long consentId;
-    @Schema(description = "??? ??")
+    @Schema(description = "동의서 유형")
     private String consentType;
-    @Schema(description = "?? ??")
+    @Schema(description = "활성 여부")
     private Boolean activeYn;
-    @Schema(description = "?? ??")
+    @Schema(description = "동의 일시")
     private LocalDateTime agreedAt;
-    @Schema(description = "?? ??")
+    @Schema(description = "철회 일시")
     private LocalDateTime withdrawnAt;
 }
